@@ -1,0 +1,2 @@
+-- Local and CI seed data, loaded by `supabase db reset` / `supabase start`.
+-- Never put real customer data here. Phase 1 adds sample themes and packages.

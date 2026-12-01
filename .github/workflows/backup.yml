@@ -1,0 +1,51 @@
+name: Weekly encrypted backup
+
+# Dumps the production database, encrypts it with age (only the holder of the private key can read it),
+# and stores it in a separate private repository, keeping the newest 12 backups.
+on:
+  schedule:
+    - cron: '0 19 * * 6' # Sunday 03:00 Malaysia time
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - name: Install age
+        run: sudo apt-get update && sudo apt-get install -y age
+      - name: Dump and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%d)
+          mkdir dump
+          supabase db dump --remote="$SUPABASE_DB_URL" --role-only -f dump/roles.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f dump/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy -f dump/data.sql
+          tar -czf - dump | age -r "$AGE_RECIPIENT" -o "takastudio-$stamp.tar.gz.age"
+          rm -rf dump
+          echo "BACKUP_FILE=takastudio-$stamp.tar.gz.age" >> "$GITHUB_ENV"
+      - name: Store in the private backup repository
+        env:
+          DEPLOY_KEY: ${{ secrets.BACKUP_REPO_DEPLOY_KEY }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && echo "$DEPLOY_KEY" > ~/.ssh/backup_key && chmod 600 ~/.ssh/backup_key
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/backup_key -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 "git@github.com:$BACKUP_REPO.git" store
+          mv "$BACKUP_FILE" store/
+          cd store
+          ls -1 takastudio-*.tar.gz.age | sort -r | tail -n +13 | xargs -r git rm -q
+          git add .
+          git -c user.name="backup-bot" -c user.email="backup-bot@users.noreply.github.com" \
+            commit -m "backup: $BACKUP_FILE"
+          git push

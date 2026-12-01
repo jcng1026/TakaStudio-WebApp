@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs on every commit (spec 2.4: lint and format on every commit). Enabled by `npm install` (prepare script).
+# Fix the problem instead of skipping this hook.
+set -e
+npm run --silent lint
+npm run --silent format:check

@@ -1,0 +1,33 @@
+name: Keep-alive and health check
+
+# The Supabase free tier pauses a project after 7 days without activity.
+# This calls the public health() function on staging and production once a day
+# and fails loudly if either database is not OK.
+on:
+  schedule:
+    - cron: '17 1 * * *' # 09:17 Malaysia time
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    environment: ${{ matrix.environment }}
+    steps:
+      - name: Call health()
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$SUPABASE_URL" || { echo "SUPABASE_URL is not set for ${{ matrix.environment }}"; exit 1; }
+          status=$(curl --fail --silent --show-error --max-time 30 \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/health" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Content-Type: application/json" -d '{}' | jq -r .status)
+          echo "health status: $status"
+          test "$status" = "ok"
