@@ -7,7 +7,9 @@ read the relevant section before building a feature and keep the code consistent
 ## Stack
 
 React 19 + Vite + TypeScript (strict) + Tailwind 4, React Router. Supabase (Postgres, Auth,
-Edge Functions, Storage, pg_cron). Hosted on Cloudflare Pages. npm only.
+Edge Functions, Storage, pg_cron). Hosted as a Cloudflare Worker with static assets
+(`wrangler.jsonc`, SPA fallback; security headers in `public/_headers`). One Supabase project
+(production); the local stack is staging. npm only.
 
 ## Commands
 
@@ -30,3 +32,10 @@ Local Supabase uses ports 5532x (not the default 5432x) so it can run beside oth
 - Business rules (pricing, collisions) live in database functions; the spec (1.5, 2.3) is the source of truth.
 - Organise code by feature under `src/features/<feature>/`; shared code in `src/lib/`.
 - Conventional Commits. Ask before committing or pushing.
+- Where the code knowingly differs from the spec, record it in `docs/DECISIONS.md` (it lists the
+  spec sections still to update).
+
+## Release gate (there is no hosted staging)
+
+Before running the "Deploy database migrations" workflow on production: CI is green on `main`, and
+locally `npm run db:reset`, `npm run db:test` and `npm run test:e2e` all pass on the same commit.

@@ -26,8 +26,13 @@ CI runs all of these on every pull request, plus a gitleaks secret scan.
 
 ## Deployment
 
-- Front end: Cloudflare Pages (preview deployment per pull request, production from `main`).
-- Backend: Supabase (separate staging and production projects).
-- Database migrations: applied to staging on merge, to production by a manual workflow run.
-- Daily keep-alive (staging and production) and weekly encrypted backup run as GitHub Actions.
+- Front end: a Cloudflare Worker serving the built app as static assets (`wrangler.jsonc`),
+  built and deployed by Workers Builds on every push to `main`. `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_PUBLISHABLE_KEY` must be set as Workers Builds **build** variables (Vite bakes
+  them into the bundle); runtime variables do not reach the app.
+- Backend: one Supabase project (production). Staging is the local Supabase stack, which CI
+  recreates from the migrations for every pull request.
+- Database migrations: applied to production only by a manual run of the "Deploy database
+  migrations" workflow.
+- Daily keep-alive and weekly encrypted backup run as GitHub Actions.
   Restore steps: [docs/RESTORE.md](docs/RESTORE.md).

@@ -16,8 +16,8 @@ offline and in two places (e.g. a password manager and a printed copy).
 
    This gives `dump/roles.sql`, `dump/schema.sql` and `dump/data.sql`.
 
-3. Restore into a fresh database first (a new Supabase project or the staging project), never straight
-   over production:
+3. Restore into a throwaway database first, never straight over production. The local stack works:
+   run `npx supabase db reset`, then use the `DB_URL` from `npx supabase status -o env` as the target:
 
    ```sh
    psql --single-transaction -v ON_ERROR_STOP=1 \
@@ -28,10 +28,10 @@ offline and in two places (e.g. a password manager and a printed copy).
 
 4. Point a local build at it (`VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`) and
    check `/health` and the main pages.
-5. If it is correct, switch the Cloudflare Pages environment variables to the restored project and
+5. If it is correct, switch the Cloudflare Worker build variables to the restored project and
    redeploy, or restore the same dump into production during a quiet hour.
 6. Record the restore (date, backup used, result) in the spec's change log.
 
 ## Restore test
 
-Do a full restore into staging every 3 months to prove the backups work (spec 2.7).
+Do a full restore into the local stack every 3 months to prove the backups work (spec 2.7).

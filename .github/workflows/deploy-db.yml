@@ -1,41 +1,32 @@
 name: Deploy database migrations
 
-# Staging gets every migration merged to main automatically.
-# Production is deployed by hand (Actions > Deploy database migrations > Run workflow > production),
-# after staging has been checked, following the release checklist in the spec (2.6).
+# There is one Supabase project (production). Migrations are tested on a throwaway local database
+# in CI for every pull request; they reach production only when this workflow is run by hand
+# (Actions > Deploy database migrations > Run workflow), after the release gate in CLAUDE.md.
 on:
-  push:
-    branches: [main]
-    paths: ['supabase/migrations/**']
   workflow_dispatch:
-    inputs:
-      environment:
-        description: Target environment
-        type: choice
-        options: [staging, production]
-        default: staging
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-db-${{ inputs.environment || 'staging' }}
+  group: deploy-db-production
   cancel-in-progress: false
 
 jobs:
   push:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment || 'staging' }}
+    environment: production
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.4.0
+      - name: Check configuration
+        run: test -n "$SUPABASE_DB_URL" || { echo "Secret SUPABASE_DB_URL is not set for this environment"; exit 1; }
       - name: Show pending migrations
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: supabase db push --remote="$SUPABASE_DB_URL" --dry-run
       - name: Apply migrations
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: supabase db push --remote="$SUPABASE_DB_URL" --yes

@@ -40,3 +40,6 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# Wrangler local state
+.wrangler
