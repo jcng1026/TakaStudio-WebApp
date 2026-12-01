@@ -32,8 +32,9 @@ Local Supabase uses ports 5532x (not the default 5432x) so it can run beside oth
 - Business rules (pricing, collisions) live in database functions; the spec (1.5, 2.3) is the source of truth.
 - Organise code by feature under `src/features/<feature>/`; shared code in `src/lib/`.
 - Conventional Commits. Ask before committing or pushing.
-- Where the code knowingly differs from the spec, record it in `docs/DECISIONS.md` (it lists the
-  spec sections still to update).
+- When the code knowingly differs from the spec (design, tests, environments or tooling), update
+  the spec in the same piece of work: the affected sections plus an entry in its change log (2.8).
+  The spec must never contradict the code.
 
 ## Release gate (there is no hosted staging)
 
