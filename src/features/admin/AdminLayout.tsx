@@ -1,0 +1,79 @@
+import { NavLink, Navigate, Outlet, useNavigate } from 'react-router'
+import { Brand } from '../../components/Brand'
+import { Icon, type IconName } from '../../components/Icon'
+import { LoadState } from '../../components/PageShell'
+import { signOut, useAdminStatus, useRefreshAdminStatus } from './auth/adminAuth'
+
+// Phase 1 admin areas; later phases add enquiries, calendar, links, dashboard and settings (spec 3.0).
+const NAV: { to: string; icon: IconName; label: string }[] = [
+  { to: '/admin/themes', icon: 'image', label: 'Themes' },
+  { to: '/admin/promotions', icon: 'megaphone', label: 'Promotions' },
+]
+
+/** Admin shell (sidebar on desktop, tab bar on phones). Only verified admin sessions get in. */
+export function AdminLayout() {
+  const status = useAdminStatus()
+  const refresh = useRefreshAdminStatus()
+  const navigate = useNavigate()
+
+  if (status.isPending || status.isError) return <LoadState isError={status.isError} />
+  if (!status.data?.verified) return <Navigate to="/admin/login" replace />
+
+  const role = status.data.role === 'owner' ? 'Owner' : 'Admin'
+  async function onSignOut() {
+    await signOut()
+    await refresh()
+    navigate('/admin/login', { replace: true })
+  }
+
+  return (
+    <div className="admin">
+      <nav className="side" aria-label="Admin">
+        <Brand />
+        {NAV.map((n) => (
+          <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'on' : '')}>
+            <Icon name={n.icon} />
+            {n.label}
+          </NavLink>
+        ))}
+        <div className="me">
+          <span className="avatar">
+            {(status.data.display_name ?? role).slice(0, 2).toUpperCase()}
+          </span>
+          <div className="grow">
+            <div>{status.data.display_name}</div>
+            <div className="mono muted">{role}</div>
+          </div>
+          <button type="button" className="iconbtn" onClick={onSignOut} aria-label="Sign out">
+            <Icon name="logout" size={16} />
+          </button>
+        </div>
+      </nav>
+      <div className="amain">
+        <Outlet />
+        <nav className="tabbar" aria-label="Admin sections">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'on' : '')}>
+              <Icon name={n.icon} size={20} />
+              {n.label}
+            </NavLink>
+          ))}
+          <button type="button" className="tab-signout" onClick={onSignOut}>
+            <Icon name="logout" size={20} />
+            Sign out
+          </button>
+        </nav>
+      </div>
+    </div>
+  )
+}
+
+/** The cream top bar of an admin page. */
+export function AdminTopBar({ title, actions }: { title: string; actions?: React.ReactNode }) {
+  return (
+    <div className="atop">
+      <div className="title">{title}</div>
+      {actions}
+    </div>
+  )
+}

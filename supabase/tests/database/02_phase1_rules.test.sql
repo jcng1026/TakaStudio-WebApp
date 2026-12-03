@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(22);
 
 insert into auth.users (id, email, aud, role) values
   ('00000000-0000-0000-0000-0000000000e1', 'rules-admin@takastudio.test', 'authenticated', 'authenticated');
@@ -74,6 +74,49 @@ select lives_ok(
   $$insert into public.promotions (title, button_link) values ('Good', '/themes/x#top')$$,
   'site paths with an anchor are allowed'
 );
+
+-- ---------------------------------------------------------------- one-transaction admin writes
+insert into auth.sessions (id, user_id) values
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000e1');
+insert into private.verified_sessions (session_id, user_id) values
+  ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000e1');
+insert into public.theme_photos (id, theme_id, storage_path, position) values
+  ('00000000-0000-0000-0000-0000000e0001', '00000000-0000-0000-0000-0000000d0002', 'themes/00000000-0000-0000-0000-0000000d0002/00000000-0000-0000-0000-0000000e0001.webp', 0),
+  ('00000000-0000-0000-0000-0000000e0002', '00000000-0000-0000-0000-0000000d0002', 'themes/00000000-0000-0000-0000-0000000d0002/00000000-0000-0000-0000-0000000e0002.webp', 1),
+  ('00000000-0000-0000-0000-0000000e0003', '00000000-0000-0000-0000-0000000d0002', 'themes/00000000-0000-0000-0000-0000000d0002/00000000-0000-0000-0000-0000000e0003.webp', 2);
+set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000e1","session_id":"00000000-0000-0000-0000-0000000000f2","role":"authenticated"}', true);
+select lives_ok(
+  $$select public.reorder_theme_photos('00000000-0000-0000-0000-0000000d0002',
+    array['00000000-0000-0000-0000-0000000e0003', '00000000-0000-0000-0000-0000000e0001', '00000000-0000-0000-0000-0000000e0002']::uuid[])$$,
+  'a verified admin reorders photos (positions swap inside one transaction)'
+);
+select is(
+  (select array_agg(id::text order by position) from public.theme_photos where theme_id = '00000000-0000-0000-0000-0000000d0002'),
+  array['00000000-0000-0000-0000-0000000e0003', '00000000-0000-0000-0000-0000000e0001', '00000000-0000-0000-0000-0000000e0002'],
+  'the new order is saved; the first photo is the cover'
+);
+select is(public.remove_theme_photo('00000000-0000-0000-0000-0000000e0003'),
+  'themes/00000000-0000-0000-0000-0000000d0002/00000000-0000-0000-0000-0000000e0003.webp',
+  'removing a photo returns its file path');
+select is(
+  (select array_agg(position order by position) from public.theme_photos where theme_id = '00000000-0000-0000-0000-0000000d0002'),
+  array[0, 1]::smallint[],
+  'removing a photo closes the gap'
+);
+select lives_ok(
+  $$select public.save_theme('00000000-0000-0000-0000-0000000d0002',
+    (select version from public.themes where id = '00000000-0000-0000-0000-0000000d0002'),
+    '{"title":"Plain set","slug":"plain-set","set_no":82,"description":"","props":[],"tags":[],"setup_buffer_minutes":0,"teardown_buffer_minutes":0}',
+    '[{"package_id":"small","adult_price":300,"student_price":200}]')$$,
+  'details and own prices save together'
+);
+select throws_ok(
+  $$select public.save_theme('00000000-0000-0000-0000-0000000d0002', 1, '{"title":"Old","slug":"plain-set","set_no":82,"description":"","props":[],"tags":[],"setup_buffer_minutes":0,"teardown_buffer_minutes":0}', '[]')$$,
+  'P0001', 'STALE_VERSION', 'saving over a newer version is refused'
+);
+reset role;
 
 -- ---------------------------------------------------------------- write paths that must stay closed
 set local role authenticated;

@@ -461,9 +461,15 @@
     // The Deno major version to use.
     "deno_version": 2,
 
-    // "secrets": {
-    //   "secret_key": "env(SECRET_VALUE)"
-    // },
+    // Local-only settings for the login-code function: mail goes to the local test inbox (Mailpit), which
+    // has no password. Production values are set with `supabase secrets set` (Gmail SMTP on port 465).
+    "secrets": {
+      "SMTP_HOST": "inbucket",
+      "SMTP_PORT": "1025",
+      "SMTP_SECURE": "false",
+      "SMTP_FROM": "Studio admin <no-reply@takastudio.test>",
+      "ALLOWED_ORIGIN": "*",
+    },
   },
 
   "analytics": {

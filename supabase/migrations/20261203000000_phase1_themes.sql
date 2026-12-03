@@ -482,3 +482,91 @@ end;
 $$;
 revoke all on function public.delete_theme(uuid) from public, anon, authenticated;
 grant execute on function public.delete_theme(uuid) to authenticated;
+
+-- ---------------------------------------------------------------- admin theme writes (one transaction each)
+-- security invoker: row-level security still decides who may write (verified admins only).
+
+-- Saves a theme's details and its own prices together, only if nobody saved since p_version was loaded.
+create or replace function public.save_theme(p_theme_id uuid, p_version integer, p_theme jsonb, p_prices jsonb)
+returns integer
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  new_version integer;
+begin
+  update public.themes t
+  set title = r.title,
+      slug = r.slug,
+      set_no = r.set_no,
+      description = r.description,
+      props = r.props,
+      tags = r.tags,
+      available_from = r.available_from,
+      available_to = r.available_to,
+      setup_buffer_minutes = r.setup_buffer_minutes,
+      teardown_buffer_minutes = r.teardown_buffer_minutes
+  from jsonb_populate_record(null::public.themes, p_theme) r
+  where t.id = p_theme_id and t.version = p_version
+  returning t.version into new_version;
+  if new_version is null then
+    if exists (select 1 from public.themes where id = p_theme_id) then
+      raise exception 'STALE_VERSION' using errcode = 'P0001', hint = 'Someone else changed this theme.';
+    end if;
+    raise exception 'NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  delete from public.theme_price_overrides where theme_id = p_theme_id;
+  insert into public.theme_price_overrides
+    (theme_id, package_id, adult_price, student_price, adult_extra_hour, student_extra_hour)
+  select p_theme_id, o.package_id, o.adult_price, o.student_price, o.adult_extra_hour, o.student_extra_hour
+  from jsonb_to_recordset(coalesce(p_prices, '[]'::jsonb))
+    as o(package_id text, adult_price integer, student_price integer, adult_extra_hour integer, student_extra_hour integer);
+  return new_version;
+end;
+$$;
+
+-- Puts a theme's photos in the given order (the first is the cover). Positions are unique only at
+-- commit, so swapping inside this one transaction is safe.
+create or replace function public.reorder_theme_photos(p_theme_id uuid, p_photo_ids uuid[])
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if (select count(*) from public.theme_photos where theme_id = p_theme_id) <> cardinality(p_photo_ids) then
+    raise exception 'PHOTOS_CHANGED' using errcode = 'P0001', hint = 'The photos changed. Reload and try again.';
+  end if;
+  update public.theme_photos p
+  set position = o.idx - 1
+  from unnest(p_photo_ids) with ordinality as o(id, idx)
+  where p.id = o.id and p.theme_id = p_theme_id and p.position <> o.idx - 1;
+end;
+$$;
+
+-- Removes one photo and closes the gap in the order. Returns the file path for the app to delete.
+create or replace function public.remove_theme_photo(p_photo_id uuid)
+returns text
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  removed public.theme_photos;
+begin
+  delete from public.theme_photos where id = p_photo_id returning * into removed;
+  if removed.id is null then
+    raise exception 'NOT_FOUND' using errcode = 'P0002';
+  end if;
+  update public.theme_photos set position = position - 1
+  where theme_id = removed.theme_id and position > removed.position;
+  return removed.storage_path;
+end;
+$$;
+
+revoke all on function public.save_theme(uuid, integer, jsonb, jsonb), public.reorder_theme_photos(uuid, uuid[]),
+  public.remove_theme_photo(uuid) from public, anon, authenticated;
+grant execute on function public.save_theme(uuid, integer, jsonb, jsonb), public.reorder_theme_photos(uuid, uuid[]),
+  public.remove_theme_photo(uuid) to authenticated;
