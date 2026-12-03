@@ -36,3 +36,5 @@ CI runs all of these on every pull request, plus a gitleaks secret scan.
   migrations" workflow.
 - Daily keep-alive and weekly encrypted backup run as GitHub Actions.
   Restore steps: [docs/RESTORE.md](docs/RESTORE.md).
+- One-time production setup (Auth settings, email secrets, Owner account, logo):
+  [docs/SETUP.md](docs/SETUP.md).

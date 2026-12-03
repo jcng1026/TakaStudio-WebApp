@@ -7,3 +7,9 @@ export const publicEnv = readPublicEnv(import.meta.env)
 export const supabase = publicEnv.ok
   ? createClient(publicEnv.env.supabaseUrl, publicEnv.env.supabasePublishableKey)
   : null
+
+/** The Supabase client, or a clear error when the build has no Supabase configuration. */
+export function requireSupabase() {
+  if (!supabase) throw new Error('The app is not configured (missing Supabase settings).')
+  return supabase
+}
