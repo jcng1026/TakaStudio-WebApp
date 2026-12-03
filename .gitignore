@@ -43,3 +43,6 @@ coverage
 
 # Wrangler local state
 .wrangler
+
+# Taka's logo and photos used for the design mock (not ours to publish)
+design/assets/

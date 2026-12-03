@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TakaStudio design mock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="mock.css" />
+    <style>
+      .exporting .toolbar {
+        display: none;
+      }
+      html:has(.exporting),
+      .exporting {
+        height: auto;
+      }
+      .exporting .stage {
+        padding: 0;
+        gap: 0;
+        overflow: visible;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewer">
+      <div class="toolbar">
+        <b>Approved design · 3 Dec 2026</b>
+        <span class="seg"
+          ><button id="prev" aria-label="Previous screen">‹</button
+          ><button id="next" aria-label="Next screen">›</button></span
+        >
+        <select id="screen" aria-label="Screen"></select>
+        <span class="seg" aria-label="Size">
+          <button data-set="view=both">Both</button>
+          <button data-set="view=phone">Phone</button>
+          <button data-set="view=desktop">Desktop</button>
+        </span>
+        <span class="note" id="desc"></span>
+        <details class="decisions">
+          <summary>Key decisions</summary>
+          <ul>
+            <li>
+              Colours: grey #363636 page, cream #FFF2DF header, panels and text, orange #FF8A00
+              buttons and highlights
+            </li>
+            <li>
+              Type: Cormorant Garamond headings, Manrope text, IBM Plex Mono for times and prices
+            </li>
+            <li>
+              Logo on its white background with “TAKA STUDIO” beside it; the name appears nowhere
+              else
+            </li>
+            <li>Home: studio front page with promotions (poster strip) and limited-time themes</li>
+            <li>Availability image: month view, 1080 × 1350, for Instagram posts and DMs</li>
+          </ul>
+        </details>
+      </div>
+      <div class="stage" id="stage"></div>
+    </div>
+    <script src="app.js"></script>
+    <script src="screens-public.js"></script>
+    <script src="screens-home.js"></script>
+    <script src="screens-admin.js"></script>
+  </body>
+</html>
