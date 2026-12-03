@@ -1,5 +1,6 @@
 // Photos are resized and converted to WebP in the browser before upload (spec 1.5.5, 2.5.9), so the
-// 1 GB free storage lasts and pages stay light.
+// 1 GB free storage lasts and pages stay light. Browser-only (canvas); covered by the E2E upload test.
+import { fitWithin } from './imageSize'
 
 export interface WebpImage {
   blob: Blob
@@ -7,20 +8,8 @@ export interface WebpImage {
   height: number
 }
 
-/** Longest side after resizing, in pixels. */
-export const MAX_SIDE = 1600
 const QUALITY = 0.82
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 // the media bucket's limit
-
-/** Size that fits inside MAX_SIDE x MAX_SIDE without enlarging. */
-export function fitWithin(
-  width: number,
-  height: number,
-  max = MAX_SIDE,
-): { width: number; height: number } {
-  const scale = Math.min(1, max / Math.max(width, height))
-  return { width: Math.round(width * scale), height: Math.round(height * scale) }
-}
 
 export async function toWebp(file: File): Promise<WebpImage> {
   if (!file.type.startsWith('image/')) throw new Error(`${file.name} is not an image.`)

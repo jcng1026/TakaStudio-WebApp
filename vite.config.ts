@@ -12,9 +12,22 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     coverage: {
       provider: 'v8',
-      // Business logic lives in plain .ts modules; components are covered by Playwright.
+      // Unit coverage measures business logic (spec 2.4 Definition of Done). Components, Supabase
+      // data-access wrappers, query hooks, constants and browser-only canvas code are exercised by the
+      // pgTAP (supabase/tests) and Playwright (tests/e2e) suites instead.
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/lib/supabase.ts'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/lib/supabase.ts',
+        'src/lib/media.ts',
+        'src/lib/studio.ts',
+        'src/lib/style.ts',
+        'src/lib/webp.ts',
+        'src/features/**/api.ts',
+        'src/features/**/*Api.ts',
+        'src/features/**/queries.ts',
+        'src/features/admin/auth/adminAuth.ts',
+      ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
   },

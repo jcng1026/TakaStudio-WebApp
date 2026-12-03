@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { fitWithin } from './webp'
+import { fitWithin } from './imageSize'
 
 describe('fitWithin', () => {
   test('shrinks the longest side to the limit and keeps the shape', () => {
