@@ -3,7 +3,7 @@
 
 -- ---------------------------------------------------------------- local test accounts (local stack only)
 -- Owner: owner@takastudio.test / local-owner-password   Admin: admin@takastudio.test / local-admin-password
--- owner2@ / admin2@ (same passwords) exist so parallel end-to-end tests never share an account.
+-- owner2@ / admin2@ / owner3@ / admin3@ (same passwords) exist so parallel end-to-end tests never share an account.
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -20,6 +20,12 @@ insert into auth.users (
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000004', 'authenticated', 'authenticated',
    'admin2@takastudio.test', extensions.crypt('local-admin-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000005', 'authenticated', 'authenticated',
+   'owner3@takastudio.test', extensions.crypt('local-owner-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000006', 'authenticated', 'authenticated',
+   'admin3@takastudio.test', extensions.crypt('local-admin-password', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
@@ -31,7 +37,9 @@ insert into public.admins (user_id, role, display_name) values
   ('10000000-0000-4000-8000-000000000001', 'owner', 'Owner'),
   ('10000000-0000-4000-8000-000000000002', 'admin', 'Helper'),
   ('10000000-0000-4000-8000-000000000003', 'owner', 'Owner two'),
-  ('10000000-0000-4000-8000-000000000004', 'admin', 'Helper two');
+  ('10000000-0000-4000-8000-000000000004', 'admin', 'Helper two'),
+  ('10000000-0000-4000-8000-000000000005', 'owner', 'Owner three'),
+  ('10000000-0000-4000-8000-000000000006', 'admin', 'Helper three');
 
 -- ---------------------------------------------------------------- sample themes (from the approved mock)
 insert into public.themes (id, slug, set_no, title, description, props, tags, available_from, available_to) values

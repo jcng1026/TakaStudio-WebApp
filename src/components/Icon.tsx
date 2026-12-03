@@ -32,6 +32,7 @@ const PATHS = {
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   chevronL: '<path d="M15 6l-6 6 6 6"/>',
   chevronR: '<path d="M9 6l6 6-6 6"/>',
+  chevronU: '<path d="M6 15l6-6 6 6"/>',
   chevronD: '<path d="M6 9l6 6 6-6"/>',
   grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
   trash:

@@ -8,6 +8,7 @@ import type { Package } from '../../catalog/api'
 import { usePackages } from '../../catalog/queries'
 import { useAdminStatus } from '../auth/adminAuth'
 import { AdminTopBar } from '../AdminLayout'
+import { Field } from '../Field'
 import {
   createTheme,
   type EditableTheme,
@@ -126,7 +127,7 @@ export function ThemeEditorPage() {
   }
   return (
     <Editor
-      key={`${id}-${theme.data?.version ?? 0}`}
+      key={id}
       theme={isNew ? null : theme.data!}
       setNo={setNo.data ?? 1}
       packages={packages.data!}
@@ -369,25 +370,5 @@ function Editor({ theme, setNo, packages, isOwner, reload }: EditorProps) {
         {theme && <DangerZone theme={theme} isOwner={isOwner} onChanged={refreshAll} />}
       </div>
     </>
-  )
-}
-
-function Field({
-  label,
-  hint,
-  area,
-  children,
-}: {
-  label: string
-  hint?: string
-  area?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <div className={`input ${area ? 'area' : ''}`}>{children}</div>
-      {hint && <small>{hint}</small>}
-    </label>
   )
 }

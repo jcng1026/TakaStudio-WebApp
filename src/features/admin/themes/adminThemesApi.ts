@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { friendlyError, STALE_MESSAGE } from '../../../lib/dbErrors'
 import { requireSupabase } from '../../../lib/supabase'
 import { toWebp } from '../../../lib/webp'
 import { themeStatusSchema } from '../../catalog/api'
@@ -75,23 +76,6 @@ const SELECT =
 
 const client = requireSupabase
 
-const MESSAGES: Record<string, string> = {
-  OWNER_ONLY: 'Only the Owner can do that.',
-  HAS_BOOKINGS: 'This theme has bookings, so it cannot be deleted.',
-  STALE_VERSION: 'Someone else changed this theme. Reload to see their changes.',
-  PHOTOS_CHANGED: 'The photos changed. Reload and try again.',
-  NOT_FOUND: 'This theme no longer exists.',
-}
-
-/** Turns database errors into messages an admin can act on, without showing database internals. */
-export function friendlyError(error: { code?: string; message?: string }): string {
-  if (error.message && MESSAGES[error.message]) return MESSAGES[error.message]
-  if (error.code === '23505') return 'Another theme already uses that link name or set number.'
-  if (error.code === '23514') return 'One of the values is outside what is allowed.'
-  if (error.code === '42501') return 'You do not have permission to do that. Try signing in again.'
-  return 'Something went wrong. Try again.'
-}
-
 async function removeFiles(paths: string[]): Promise<void> {
   if (!paths.length) return
   const { error } = await client().storage.from('media').remove(paths)
@@ -150,7 +134,7 @@ export async function setLifecycle(
     .eq('version', version)
     .select('id')
   if (error) throw new Error(friendlyError(error))
-  if (!data.length) throw new Error(MESSAGES.STALE_VERSION)
+  if (!data.length) throw new Error(STALE_MESSAGE)
 }
 
 export async function uploadPhoto(themeId: string, file: File, position: number): Promise<void> {

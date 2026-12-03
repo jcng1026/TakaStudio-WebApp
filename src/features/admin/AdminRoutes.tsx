@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { AdminLayout, AdminTopBar } from './AdminLayout'
+import { AdminLayout } from './AdminLayout'
+import { AdminPromotionsPage } from './promotions/AdminPromotionsPage'
+import { PromotionEditorPage } from './promotions/PromotionEditorPage'
 import { AdminLoginPage } from './auth/AdminLoginPage'
 import { AdminThemesPage } from './themes/AdminThemesPage'
 import { ThemeEditorPage } from './themes/ThemeEditorPage'
@@ -13,17 +15,8 @@ export default function AdminRoutes() {
         <Route index element={<Navigate to="themes" replace />} />
         <Route path="themes" element={<AdminThemesPage />} />
         <Route path="themes/:id" element={<ThemeEditorPage />} />
-        <Route
-          path="promotions"
-          element={
-            <>
-              <AdminTopBar title="Promotions" />
-              <div className="abody">
-                <p className="sec">Promotions management is coming next.</p>
-              </div>
-            </>
-          }
-        />
+        <Route path="promotions" element={<AdminPromotionsPage />} />
+        <Route path="promotions/:id" element={<PromotionEditorPage />} />
         <Route path="*" element={<Navigate to="themes" replace />} />
       </Route>
     </Routes>

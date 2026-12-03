@@ -43,8 +43,10 @@ export function AdminLoginPage() {
       } else if (await tryTrustedDevice()) {
         await finish()
       } else {
-        setMessage(await requestCode())
+        // Show the code step straight away; the email can take a few seconds to send.
         setCodeSent(true)
+        setMessage('Sending your code…')
+        setMessage((await requestCode()) ?? 'Code sent. Check your email.')
       }
     } catch {
       setMessage('Something went wrong. Try again.')

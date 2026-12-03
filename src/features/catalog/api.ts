@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DATE_RE } from '../../lib/dates'
+import { isSafeLink } from '../../lib/links'
 import { supabase } from '../../lib/supabase'
 
 const dateString = z.string().regex(DATE_RE)
@@ -76,10 +77,6 @@ export const packageSchema = z.object({
   sort_order: z.number(),
 })
 export type Package = z.infer<typeof packageSchema>
-
-/** Site paths (not //host) or https links; the database checks the same rule. */
-export const isSafeLink = (link: string): boolean =>
-  link === '' || /^\/(?!\/)/.test(link) || /^https:\/\/\S+$/.test(link)
 
 export const promotionSchema = z.object({
   id: z.string(),

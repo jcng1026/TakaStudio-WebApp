@@ -12,6 +12,8 @@ const ACCOUNTS: Record<string, { email: string; password: string; role: 'owner' 
   'admin-login.spec.ts:phone': { email: 'admin@takastudio.test', ...ADMIN },
   'admin-themes.spec.ts:desktop': { email: 'owner2@takastudio.test', ...OWNER },
   'admin-themes.spec.ts:phone': { email: 'admin2@takastudio.test', ...ADMIN },
+  'admin-promotions.spec.ts:desktop': { email: 'owner3@takastudio.test', ...OWNER },
+  'admin-promotions.spec.ts:phone': { email: 'admin3@takastudio.test', ...ADMIN },
 }
 
 export function accountFor(testInfo: TestInfo) {

@@ -570,3 +570,37 @@ revoke all on function public.save_theme(uuid, integer, jsonb, jsonb), public.re
   public.remove_theme_photo(uuid) from public, anon, authenticated;
 grant execute on function public.save_theme(uuid, integer, jsonb, jsonb), public.reorder_theme_photos(uuid, uuid[]),
   public.remove_theme_photo(uuid) to authenticated;
+
+-- ---------------------------------------------------------------- promotions admin helpers
+
+-- For the admin list: 'showing', 'scheduled', 'ended' or 'off' (select=...,display_state).
+create or replace function public.display_state(p public.promotions)
+returns text
+language sql
+stable
+set search_path = ''
+as $$
+  select case
+    when not p.is_enabled then 'off'
+    when public.is_running(p) then 'showing'
+    when p.show_from is not null and p.show_from > public.studio_today() then 'scheduled'
+    else 'ended'
+  end;
+$$;
+revoke all on function public.display_state(public.promotions) from public, anon, authenticated;
+grant execute on function public.display_state(public.promotions) to authenticated;
+
+-- Puts promotions in the given order in one transaction (row-level security: verified admins only).
+create or replace function public.reorder_promotions(p_ids uuid[])
+returns void
+language sql
+security invoker
+set search_path = ''
+as $$
+  update public.promotions p
+  set sort_order = o.idx
+  from unnest(p_ids) with ordinality as o(id, idx)
+  where p.id = o.id and p.sort_order <> o.idx;
+$$;
+revoke all on function public.reorder_promotions(uuid[]) from public, anon, authenticated;
+grant execute on function public.reorder_promotions(uuid[]) to authenticated;
