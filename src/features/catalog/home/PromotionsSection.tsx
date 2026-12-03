@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { Icon } from '../../../components/Icon'
 import { Photo } from '../../../components/Photo'
+import { Sheet } from '../../../components/Sheet'
 import { gap } from '../../../lib/style'
 import type { Promotion } from '../api'
 
@@ -36,40 +35,21 @@ function PromoLink({ promo }: { promo: Promotion }) {
 }
 
 function PromoSheet({ promo, onClose }: { promo: Promotion; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  return createPortal(
-    <div
-      className="overlay promo-sheet app-fixed"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+  return (
+    <Sheet
+      label={promo.title}
+      heading={<span className="when">{promo.when_label}</span>}
+      className="promo-sheet"
+      onClose={onClose}
     >
-      <div
-        className="sheet stack"
-        style={gap('12px')}
-        role="dialog"
-        aria-modal="true"
-        aria-label={promo.title}
-      >
-        <div className="grabber" />
-        <div className="row spread">
-          <span className="when">{promo.when_label}</span>
-          <button type="button" className="iconbtn" onClick={onClose} aria-label="Close" autoFocus>
-            <Icon name="x" />
-          </button>
-        </div>
-        <div className="sheet-poster">
-          <PromoPoster promo={promo} />
-        </div>
-        <h3 className="display h3">{promo.title}</h3>
-        {promo.body && <p className="small sec">{promo.body}</p>}
-        {promo.fine_print && <p className="small muted">{promo.fine_print}</p>}
-        <PromoLink promo={promo} />
+      <div className="sheet-poster">
+        <PromoPoster promo={promo} />
       </div>
-    </div>,
-    document.body,
+      <h3 className="display h3">{promo.title}</h3>
+      {promo.body && <p className="small sec">{promo.body}</p>}
+      {promo.fine_print && <p className="small muted">{promo.fine_print}</p>}
+      <PromoLink promo={promo} />
+    </Sheet>
   )
 }
 

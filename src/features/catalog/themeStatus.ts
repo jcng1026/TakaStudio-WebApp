@@ -2,8 +2,8 @@ import { formatDate } from '../../lib/dates'
 import type { Theme, ThemeStatus } from './api'
 
 export interface StatusLabel {
-  /** Design class for the status dot: st-ok, st-warn, st-info or '' (neutral). */
-  tone: 'st-ok' | 'st-warn' | 'st-info' | ''
+  /** Design class for the status dot: st-ok, st-warn, st-info, st-bad or '' (neutral). */
+  tone: 'st-ok' | 'st-warn' | 'st-info' | 'st-bad' | ''
   text: string
 }
 

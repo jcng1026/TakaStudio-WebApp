@@ -6,29 +6,7 @@
 //   ALLOWED_ORIGIN (the site's origin; "*" locally).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import nodemailer from 'npm:nodemailer@6'
-
-const env = (name: string, fallback?: string): string => {
-  const value = Deno.env.get(name) ?? fallback
-  if (value === undefined) throw new Error(`Missing secret ${name}`)
-  return value
-}
-
-// Required: the site's origin (e.g. https://takastudio-webapp.<account>.workers.dev), or * locally.
-const corsHeaders = {
-  'Access-Control-Allow-Origin': env('ALLOWED_ORIGIN'),
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-function reply(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  })
-}
-
-const fail = (status: number, code: string, message: string) =>
-  reply(status, { success: false, error: { code, message } })
+import { env, fail, reply, corsHeaders, serviceKey } from '../_shared/http.ts'
 
 /** The session id inside a verified access token (getUser has already checked the signature). */
 function sessionIdOf(jwt: string): string | null {
@@ -75,8 +53,7 @@ Deno.serve(async (req) => {
 
   const jwt = req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
   const url = env('SUPABASE_URL')
-  const serviceKey = Deno.env.get('SUPABASE_SECRET_KEY') ?? env('SUPABASE_SERVICE_ROLE_KEY')
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
+  const admin = createClient(url, serviceKey(), { auth: { persistSession: false } })
 
   const { data: userData, error: userError } = await admin.auth.getUser(jwt)
   const sessionId = sessionIdOf(jwt)

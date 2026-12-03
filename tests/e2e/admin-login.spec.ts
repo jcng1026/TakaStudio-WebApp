@@ -15,7 +15,10 @@ test('an admin signs in with a password and an emailed code', async ({ page }, t
   await expect(page.getByRole('alert')).toContainText('tries left')
 
   await enterEmailedCode(page, account.email, started)
-  await expect(page.getByRole('list', { name: 'All themes' })).toContainText('Cyberpunk')
+  await expect(page.getByRole('tab', { name: /To review/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
 })
 
 test('admin pages send visitors to the sign-in page', async ({ page }) => {

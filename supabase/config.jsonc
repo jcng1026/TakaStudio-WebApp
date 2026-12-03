@@ -469,6 +469,16 @@
       "SMTP_SECURE": "false",
       "SMTP_FROM": "Studio admin <no-reply@takastudio.test>",
       "ALLOWED_ORIGIN": "*",
+      // Cloudflare's published Turnstile test secret: every token passes. Production uses the real secret.
+      "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
+    },
+  },
+
+  // Visitors send enquiries without signing in, so this function does not require a user token.
+  // The captcha and the database's rate limits protect it instead.
+  "functions": {
+    "enquiry-submit": {
+      "verify_jwt": false,
     },
   },
 

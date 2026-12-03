@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { AdminLayout } from './AdminLayout'
+import { AdminEnquiriesPage } from './enquiries/AdminEnquiriesPage'
+import { EnquiryReviewPage } from './enquiries/EnquiryReviewPage'
 import { AdminPromotionsPage } from './promotions/AdminPromotionsPage'
 import { PromotionEditorPage } from './promotions/PromotionEditorPage'
 import { AdminLoginPage } from './auth/AdminLoginPage'
@@ -12,12 +14,14 @@ export default function AdminRoutes() {
     <Routes>
       <Route path="login" element={<AdminLoginPage />} />
       <Route element={<AdminLayout />}>
-        <Route index element={<Navigate to="themes" replace />} />
+        <Route index element={<Navigate to="enquiries" replace />} />
+        <Route path="enquiries" element={<AdminEnquiriesPage />} />
+        <Route path="enquiries/:id" element={<EnquiryReviewPage />} />
         <Route path="themes" element={<AdminThemesPage />} />
         <Route path="themes/:id" element={<ThemeEditorPage />} />
         <Route path="promotions" element={<AdminPromotionsPage />} />
         <Route path="promotions/:id" element={<PromotionEditorPage />} />
-        <Route path="*" element={<Navigate to="themes" replace />} />
+        <Route path="*" element={<Navigate to="enquiries" replace />} />
       </Route>
     </Routes>
   )

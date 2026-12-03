@@ -23,10 +23,19 @@ test('unknown links show a not-found page with a way home', async ({ page }) => 
 })
 
 // AC-25: every page works at 360 px and 1440 px without sideways scrolling.
+const PAGES = [
+  '/',
+  '/health',
+  '/themes/cyberpunk',
+  '/themes/halloween-temple',
+  '/enquire?theme=cyberpunk',
+  `/s/${'seed-hanabi-pending'.padEnd(32, '0')}`,
+  '/terms',
+]
 for (const width of [360, 1440]) {
   test(`pages fit a ${width} px screen without sideways scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    for (const path of ['/', '/health', '/themes/cyberpunk', '/themes/halloween-temple']) {
+    for (const path of PAGES) {
       await page.goto(path)
       await page.getByRole('heading', { level: 1 }).first().waitFor()
       const overflow = await page.evaluate(

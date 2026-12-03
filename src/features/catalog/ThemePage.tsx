@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Icon, type IconName } from '../../components/Icon'
-import { InstagramLink } from '../../components/InstagramLink'
 import { LoadState, PageShell } from '../../components/PageShell'
 import { Photo } from '../../components/Photo'
 import { StatusDot } from '../../components/StatusDot'
@@ -177,7 +176,7 @@ function Fact({ icon, children }: { icon: IconName; children: React.ReactNode })
   )
 }
 
-/** Online enquiries open in Phase 2; until then bookable themes point to Instagram. */
+/** Bookable themes link to the enquiry form with the theme pre-selected. */
 function BookingAction({ theme, compact = false }: { theme: Theme; compact?: boolean }) {
   if (theme.status === 'upcoming') {
     return (
@@ -201,10 +200,10 @@ function BookingAction({ theme, compact = false }: { theme: Theme; compact?: boo
       </>
     )
   }
-  return STUDIO.instagramUrl ? (
-    <InstagramLink className="btn">Message us to book</InstagramLink>
-  ) : (
-    <span className="small sec">Online booking opens soon.</span>
+  return (
+    <Link className={`btn ${compact ? 'block' : ''}`} to={`/enquire?theme=${theme.slug}`}>
+      Enquire
+    </Link>
   )
 }
 

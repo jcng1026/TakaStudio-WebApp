@@ -2,6 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { HomePage } from './features/catalog/home/HomePage'
 import { ThemePage } from './features/catalog/ThemePage'
+import { EnquiryPage } from './features/enquiry/EnquiryPage'
+import { StatusPage } from './features/enquiry/StatusPage'
+import { TermsPage } from './features/enquiry/TermsPage'
 import { HealthPage } from './features/health/HealthPage'
 import { NotFoundPage } from './features/not-found/NotFoundPage'
 import { ScrollToHash } from './components/ScrollToHash'
@@ -22,6 +25,10 @@ export function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/themes/:slug" element={<ThemePage />} />
+          <Route path="/enquire" element={<EnquiryPage />} />
+          <Route path="/s/:token" element={<StatusPage />} />
+          <Route path="/terms" element={<TermsPage kind="terms" />} />
+          <Route path="/privacy" element={<TermsPage kind="privacy" />} />
           <Route path="/health" element={<HealthPage />} />
           <Route
             path="/admin/*"

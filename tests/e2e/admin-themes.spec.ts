@@ -20,6 +20,7 @@ test('admins create, price, photograph, hide, bin and restore a theme', async ({
   page,
 }, testInfo) => {
   const account = await signInAsAdmin(page, testInfo)
+  await page.getByRole('link', { name: 'Themes' }).first().click()
   const title = `Test set ${testInfo.project.name} ${Date.now() % 100000}`
 
   await page.getByRole('link', { name: 'New theme' }).click()
