@@ -8,3 +8,4 @@ supabase/.branches
 *.docx
 package-lock.json
 .wrangler
+design/assets
