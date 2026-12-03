@@ -3,7 +3,7 @@
 
 -- ---------------------------------------------------------------- local test accounts (local stack only)
 -- Owner: owner@takastudio.test / local-owner-password   Admin: admin@takastudio.test / local-admin-password
--- owner2@ / admin2@ / owner3@ / admin3@ (same passwords) exist so parallel end-to-end tests never share an account.
+-- owner2@ to owner4@ and admin2@ to admin4@ (same passwords) exist so parallel end-to-end tests never share an account.
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -26,6 +26,12 @@ insert into auth.users (
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000006', 'authenticated', 'authenticated',
    'admin3@takastudio.test', extensions.crypt('local-admin-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000007', 'authenticated', 'authenticated',
+   'owner4@takastudio.test', extensions.crypt('local-owner-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000008', 'authenticated', 'authenticated',
+   'admin4@takastudio.test', extensions.crypt('local-admin-password', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
@@ -39,7 +45,9 @@ insert into public.admins (user_id, role, display_name) values
   ('10000000-0000-4000-8000-000000000003', 'owner', 'Owner two'),
   ('10000000-0000-4000-8000-000000000004', 'admin', 'Helper two'),
   ('10000000-0000-4000-8000-000000000005', 'owner', 'Owner three'),
-  ('10000000-0000-4000-8000-000000000006', 'admin', 'Helper three');
+  ('10000000-0000-4000-8000-000000000006', 'admin', 'Helper three'),
+  ('10000000-0000-4000-8000-000000000007', 'owner', 'Owner four'),
+  ('10000000-0000-4000-8000-000000000008', 'admin', 'Helper four');
 
 -- ---------------------------------------------------------------- sample themes (from the approved mock)
 insert into public.themes (id, slug, set_no, title, description, props, tags, available_from, available_to) values
@@ -96,3 +104,59 @@ insert into public.promotions (id, title, body, fine_print, when_label, poster_p
    'Full Studio gives a crew of 12 every set for 7 hours, fitting room included. Extra people are RM50 each.',
    'RM712 adult, RM432 student; mixed groups pay one blended price.', 'Any day',
    null, 'See packages', '/#packages', 2);
+
+-- ---------------------------------------------------------------- sample enquiries (10 days from now)
+-- Two overlapping pending enquiries on Cyberpunk, a reservation covering Japanese Classroom 11:00-16:00,
+-- one covering Fantasy Christmas 13:00-14:00 (partly reserved for a 12:00-15:00 request) and a rejected one.
+-- Status links: /s/<token> with the tokens below (rpad to 32 characters).
+with e (id, status, package_id, day, starts, ends, handle, token, name, phone, nsfw, theme_ids, reason) as (values
+  ('50000000-0000-4000-8000-000000000001'::uuid, 'pending'::public.enquiry_status, 'small', 10, time '12:00', time '15:00',
+   'mika.lens', 'seed-mika-pending', 'Mika', '0123456781', null::public.nsfw_level,
+   array['20000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000003']::uuid[], null),
+  ('50000000-0000-4000-8000-000000000002', 'pending', 'basic', 10, time '14:00', time '16:00',
+   'hanabi_cos', 'seed-hanabi-pending', 'Hana', '0123456782', 'slight',
+   array['20000000-0000-4000-8000-000000000001']::uuid[], null),
+  ('50000000-0000-4000-8000-000000000003', 'reserved', 'medium', 10, time '11:00', time '16:00',
+   'kuro.shoots', 'seed-kuro-reserved', 'Kuro', '0123456783', null,
+   array['20000000-0000-4000-8000-000000000004']::uuid[], null),
+  ('50000000-0000-4000-8000-000000000004', 'reserved', 'basic', 10, time '13:00', time '14:00',
+   'aya.frames', 'seed-aya-reserved', 'Aya', '0123456784', null,
+   array['20000000-0000-4000-8000-000000000002']::uuid[], null),
+  ('50000000-0000-4000-8000-000000000005', 'rejected', 'basic', 5, time '18:00', time '19:00',
+   'mika.lens', 'seed-mika-rejected', 'Mika', '0123456781', null,
+   array['20000000-0000-4000-8000-000000000003']::uuid[], 'The Retro Bar is closed for repairs that evening.')
+), inserted as (
+  insert into public.enquiries (id, status, package_id, starts_at, ends_at, ig_handle, people, students, quote,
+                                price_lines, total, payment_deadline, rejection_reason, terms_version_id,
+                                privacy_version_id, idempotency_key, reviewed_at)
+  select e.id, e.status, e.package_id,
+         (public.studio_today() + e.day + e.starts) at time zone 'Asia/Kuala_Lumpur',
+         (public.studio_today() + e.day + e.ends) at time zone 'Asia/Kuala_Lumpur',
+         e.handle, 2, 0, q.quote,
+         case when e.status = 'reserved' then q.quote -> 'lines' end,
+         case when e.status = 'reserved' then (q.quote ->> 'total')::int end,
+         case when e.status = 'reserved' then now() end,
+         e.reason,
+         (select id from public.terms_versions where kind = 'terms' and version = 1),
+         (select id from public.terms_versions where kind = 'privacy' and version = 1),
+         gen_random_uuid(),
+         case when e.status <> 'pending' then now() end
+  from e
+  cross join lateral (select public.quote_enquiry(e.package_id, e.theme_ids, 2, 0,
+                        (public.studio_today() + e.day + e.starts) at time zone 'Asia/Kuala_Lumpur',
+                        (public.studio_today() + e.day + e.ends) at time zone 'Asia/Kuala_Lumpur') - 'extra_people' - 'extra_hours' as quote) q
+  returning id
+), themes as (
+  insert into public.enquiry_themes (enquiry_id, theme_id) select e.id, unnest(e.theme_ids) from e
+), contacts as (
+  insert into private.enquiry_contacts (enquiry_id, name, phone, nsfw_level, status_token)
+  select e.id, e.name, e.phone, e.nsfw, rpad(e.token, 32, '0') from e
+)
+insert into private.participants (enquiry_id, position, nickname, role, is_student)
+select e.id, p.position, case p.position when 0 then e.name else 'Cam' end, p.role, false
+from e cross join (values (0::smallint, 'model'::public.participant_role), (1, 'photographer')) as p(position, role);
+
+-- ---------------------------------------------------------------- local limits
+-- Every local and CI enquiry comes from 127.0.0.1, so the per-IP limit (5 an hour in production) would
+-- throttle end-to-end runs. The limit itself is covered by the pgTAP tests.
+update public.studio_settings set enquiries_per_ip_hour = 1000;

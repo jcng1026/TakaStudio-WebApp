@@ -1,4 +1,4 @@
-# Production setup (Phase 1)
+# Production setup
 
 One-time steps for the production Supabase project and Cloudflare Worker. Run commands in your own
 terminal in the repository folder. Never paste passwords or keys into chats, issues or commits.
@@ -36,7 +36,7 @@ terminal in the repository folder. Never paste passwords or keys into chats, iss
 ## 3. Database
 
 Follow the release gate in `CLAUDE.md`, then run the **Deploy database migrations** workflow
-(Actions → Run workflow). It applies the Phase 1 migrations.
+(Actions → Run workflow). It applies every migration not yet on production.
 
 ## 4. The Owner account
 
@@ -60,3 +60,42 @@ Until then the header shows only the wordmark.
    (ports 25 and 587 are blocked there). If the code never arrives, check
    **Edge Functions → login-code → Logs**; the fallback is an HTTPS email API that needs no domain.
 2. Add a theme with a photo and a promotion, and check both on the public site.
+
+## 7. Enquiries (Phase 2)
+
+1. **Captcha (Cloudflare Turnstile).** Cloudflare dashboard → Turnstile → Add widget: hostname = the
+   Worker's address (without `https://`), mode **Managed**. It gives a public **site key** and a
+   **secret key**.
+2. **Secret for the Edge Function** (prompts for the value, so it stays out of your history):
+
+   ```sh
+   npx supabase secrets set TURNSTILE_SECRET_KEY
+   ```
+
+3. **Site key for the app:** Workers Builds → Settings → **Build** variables:
+   `VITE_TURNSTILE_SITE_KEY=<site key>`. Without it the form says "The captcha is not set up" and
+   nobody can send an enquiry. Then trigger a new build.
+4. **Deploy the function.** Visitors are not signed in, so it runs without a Supabase login
+   (`verify_jwt = false`, set in `supabase/config.jsonc`; the captcha is its gate):
+
+   ```sh
+   npx supabase functions deploy enquiry-submit --no-verify-jwt
+   ```
+
+5. **Database:** run the **Deploy database migrations** workflow (release gate first). This adds the
+   enquiry tables, the private `uploads` bucket, the opening hours (10:00–22:00), the payment deadline
+   (48 hours), the version 1 booking terms and privacy notice, and the Instagram message templates.
+   Until the settings page exists (Phase 5), change them in the SQL Editor, for example:
+
+   ```sql
+   update public.studio_settings set opens_at = '11:00', closes_at = '21:00';
+   insert into public.terms_versions (kind, version, body) values ('terms', 2, '<new text>');
+   update public.message_templates set body = '<new text>' where key = 'approved';
+   ```
+
+   A new terms version applies to new enquiries only; each enquiry keeps the version it accepted.
+
+6. **Check it:** send an enquiry from a phone, open its status link, then approve it in `/admin` and
+   confirm the status page shows the total and deadline. `public/_headers` already allows Turnstile
+   (`challenges.cloudflare.com`) in the Content Security Policy; if the captcha box stays empty, check
+   the browser console for a CSP error.

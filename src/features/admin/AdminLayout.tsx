@@ -4,8 +4,9 @@ import { Icon, type IconName } from '../../components/Icon'
 import { LoadState } from '../../components/PageShell'
 import { signOut, useAdminStatus, useRefreshAdminStatus } from './auth/adminAuth'
 
-// Phase 1 admin areas; later phases add enquiries, calendar, links, dashboard and settings (spec 3.0).
+// Admin areas so far; later phases add the calendar, links, dashboard and settings (spec 3.0).
 const NAV: { to: string; icon: IconName; label: string }[] = [
+  { to: '/admin/enquiries', icon: 'inbox', label: 'Enquiries' },
   { to: '/admin/themes', icon: 'image', label: 'Themes' },
   { to: '/admin/promotions', icon: 'megaphone', label: 'Promotions' },
 ]

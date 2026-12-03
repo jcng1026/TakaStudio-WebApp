@@ -14,6 +14,8 @@ const ACCOUNTS: Record<string, { email: string; password: string; role: 'owner' 
   'admin-themes.spec.ts:phone': { email: 'admin2@takastudio.test', ...ADMIN },
   'admin-promotions.spec.ts:desktop': { email: 'owner3@takastudio.test', ...OWNER },
   'admin-promotions.spec.ts:phone': { email: 'admin3@takastudio.test', ...ADMIN },
+  'admin-enquiries.spec.ts:desktop': { email: 'owner4@takastudio.test', ...OWNER },
+  'admin-enquiries.spec.ts:phone': { email: 'admin4@takastudio.test', ...ADMIN },
 }
 
 export function accountFor(testInfo: TestInfo) {
@@ -49,10 +51,10 @@ export async function enterEmailedCode(page: Page, email: string, after: number)
   await page.getByLabel('Code').fill(code!)
   await page.getByLabel('Trust this device for 30 days').uncheck()
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page).toHaveURL(/\/admin\/themes$/)
+  await expect(page).toHaveURL(/\/admin\/enquiries$/)
 }
 
-/** Full sign-in for this project's account; lands on the admin themes list. */
+/** Full sign-in for this project's account; lands on the enquiry list. */
 export async function signInAsAdmin(page: Page, testInfo: TestInfo) {
   const account = accountFor(testInfo)
   const started = Date.now() - 1000

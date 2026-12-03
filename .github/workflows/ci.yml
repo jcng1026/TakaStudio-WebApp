@@ -64,6 +64,7 @@ jobs:
             /^API_URL=/ { gsub(/"/, "", $2); print "VITE_SUPABASE_URL=" $2 }
             /^PUBLISHABLE_KEY=/ { v = substr($0, index($0, "=") + 1); gsub(/"/, "", v); print "VITE_SUPABASE_PUBLISHABLE_KEY=" v }
           ' > .env.local
+          echo 'VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA' >> .env.local
       - run: npx playwright install --with-deps chromium
       - name: End-to-end tests (phone and desktop)
         run: npm run test:e2e
