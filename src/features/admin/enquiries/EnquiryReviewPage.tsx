@@ -19,6 +19,7 @@ import {
   signedUrls,
 } from './enquiriesApi'
 import { ENQUIRY_STATUS, statusLink } from './messages'
+import { PartyName, PartyStatus } from './CollisionParty'
 import { CancelSheet, ChargesPanel, ExtendSheet, MarkPaidSheet } from './PaymentSheets'
 
 const NSFW_LABEL = {
@@ -167,18 +168,16 @@ function Collisions({ d }: { d: EnquiryDetail }) {
         <h2 className="strong">Collisions</h2>
       </div>
       <ul className="list small">
-        {d.collisions.map((c) => (
-          <li key={`${c.enquiry_id}-${c.theme_title}`} className="row spread wrapr">
+        {d.collisions.map((c, i) => (
+          <li key={i} className="row spread wrapr">
             <span>
-              <Link className="link" to={`/admin/enquiries/${c.enquiry_id}`}>
-                @{c.ig_handle}
-              </Link>{' '}
-              · {c.theme_title} {formatTime(c.starts_at)}–{formatTime(c.ends_at)}
+              <PartyName c={c} /> · {c.theme_title} {formatTime(c.starts_at)}–
+              {formatTime(c.ends_at)}
               {c.acknowledged && (
                 <span className="muted"> · customer accepted the partly reserved theme</span>
               )}
             </span>
-            <StatusDot {...ENQUIRY_STATUS[c.status]} />
+            <PartyStatus c={c} />
           </li>
         ))}
       </ul>

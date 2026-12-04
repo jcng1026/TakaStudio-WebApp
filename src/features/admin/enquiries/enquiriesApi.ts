@@ -16,9 +16,11 @@ const client = requireSupabase
 
 export type EnquiryGroup = 'review' | 'check' | 'approved' | 'reserved' | 'closed'
 
+// "To check" is every enquiry with a receipt waiting (public.needs_check): payment_submitted, and reserved
+// bookings whose booking or extension charge has a receipt uploaded. The others are plain status groups.
 export const GROUP_STATUSES: Record<EnquiryGroup, EnquiryStatusName[]> = {
   review: ['pending'],
-  check: ['payment_submitted'],
+  check: ['payment_submitted', 'reserved', 'awaiting_closeout'],
   approved: ['approved'],
   reserved: ['reserved', 'awaiting_closeout'],
   closed: ['done', 'no_show', 'rejected', 'slot_taken', 'expired', 'cancelled'],
@@ -93,10 +95,9 @@ const LIST_LIMIT = 200
 /** One tab of the enquiry list. Open work is sorted by date; closed enquiries newest first. */
 export async function fetchEnquiries(group: EnquiryGroup): Promise<AdminEnquiry[]> {
   const closed = group === 'closed'
-  const { data, error } = await client()
-    .from('enquiries')
-    .select(SELECT)
-    .in('status', GROUP_STATUSES[group])
+  let query = client().from('enquiries').select(SELECT).in('status', GROUP_STATUSES[group])
+  if (group === 'check') query = query.eq('needs_check', true)
+  const { data, error } = await query
     .order(closed ? 'submitted_at' : 'starts_at', { ascending: !closed })
     .limit(LIST_LIMIT)
   if (error) throw error
@@ -121,13 +122,18 @@ export async function fetchGroupCounts(): Promise<Record<EnquiryGroup, number>> 
     ...GROUP_STATUSES.approved,
     ...GROUP_STATUSES.reserved,
   ]
-  const { data, error } = await client().from('enquiries').select('status').in('status', open)
+  const { data, error } = await client()
+    .from('enquiries')
+    .select('status,needs_check')
+    .in('status', open)
   if (error) throw error
-  const rows = z.array(z.object({ status: enquiryStatusSchema })).parse(data)
+  const rows = z
+    .array(z.object({ status: enquiryStatusSchema, needs_check: z.boolean() }))
+    .parse(data)
   const count = (g: EnquiryGroup) => rows.filter((r) => GROUP_STATUSES[g].includes(r.status)).length
   return {
     review: count('review'),
-    check: count('check'),
+    check: rows.filter((r) => r.needs_check).length,
     approved: count('approved'),
     reserved: count('reserved'),
     closed: 0,
@@ -139,6 +145,17 @@ export async function fetchEnquiry(id: string): Promise<AdminEnquiry> {
   if (error) throw error
   return sortCharges(adminEnquirySchema.parse(data))
 }
+
+/** Who else holds the time: another enquiry, or a studio time block (no enquiry, handle or status; a note). */
+const collisionPartyFields = {
+  enquiry_id: z.string().nullable(),
+  ig_handle: z.string().nullable(),
+  status: enquiryStatusSchema.nullable(),
+  block_note: z.string().nullable(),
+  kind: z.enum(['enquired', 'reserved']),
+}
+const collisionPartySchema = z.object(collisionPartyFields)
+export type CollisionParty = z.infer<typeof collisionPartySchema>
 
 const detailSchema = z.object({
   name: z.string(),
@@ -159,10 +176,7 @@ const detailSchema = z.object({
   history: z.object({ enquiries: z.number(), done: z.number(), no_shows: z.number() }),
   collisions: z.array(
     z.object({
-      enquiry_id: z.string(),
-      ig_handle: z.string(),
-      status: enquiryStatusSchema,
-      kind: z.enum(['enquired', 'reserved']),
+      ...collisionPartyFields,
       theme_title: z.string(),
       starts_at: z.string(),
       ends_at: z.string(),
@@ -191,7 +205,15 @@ export async function signedUrls(paths: string[]): Promise<Map<string, string>> 
   return new Map(data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : [])))
 }
 
-const TEMPLATE_KEYS = ['received', 'approved', 'rejected', 'reserved', 'cancelled'] as const
+const TEMPLATE_KEYS = [
+  'received',
+  'approved',
+  'rejected',
+  'reserved',
+  'cancelled',
+  'enquiry_link',
+  'reservation_link',
+] as const
 const templateSchema = z.object({ key: z.enum(TEMPLATE_KEYS), body: z.string() })
 export type TemplateKey = (typeof TEMPLATE_KEYS)[number]
 
@@ -263,10 +285,7 @@ export async function cancelEnquiry(enquiry: AdminEnquiry, reason: string): Prom
 
 const extensionCollisionSchema = z.array(
   z.object({
-    enquiry_id: z.string(),
-    ig_handle: z.string(),
-    status: enquiryStatusSchema,
-    kind: z.enum(['enquired', 'reserved']),
+    ...collisionPartyFields,
     starts_at: z.string(),
     ends_at: z.string(),
   }),

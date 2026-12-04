@@ -1,6 +1,6 @@
 // The enquiry form's state and the checks it runs before sending (spec 1.5.4). The database runs the
 // same checks again on submit (public.submit_enquiry); these only give the customer quick feedback.
-import { studioInstant } from '../../lib/dates'
+import { DATE_RE, formatTime, studioDate, studioInstant } from '../../lib/dates'
 import type { Package, Theme } from '../catalog/api'
 import type { EnquiryPayload, Terms } from './enquiryApi'
 import { peopleProblem, type Person } from './participants'
@@ -26,15 +26,25 @@ export interface EnquiryDraft {
   privacyAccepted: boolean
 }
 
-/** A new draft, with the theme from the link (?theme=<slug>) chosen when it is a known theme. */
+const TIME_RE = /^([01]\d|2[0-3]):[03]0$/
+const param = (params: URLSearchParams, key: string, re: RegExp) => {
+  const value = params.get(key) ?? ''
+  return re.test(value) ? value : ''
+}
+
+/** A new draft, filled in from the link: ?theme=<slug>, and from the calendar ?date=YYYY-MM-DD with
+ * ?start=HH:MM and ?end=HH:MM. Unknown or malformed values are left empty. */
 export function initialDraft(params: URLSearchParams, themes: Theme[], idempotencyKey: string) {
   const theme = themes.find((t) => t.slug === params.get('theme'))
+  const date = param(params, 'date', DATE_RE)
+  const start = date ? param(params, 'start', TIME_RE) : ''
+  const end = start ? param(params, 'end', TIME_RE) : ''
   const draft: EnquiryDraft = {
     idempotencyKey,
     packageId: 'basic',
-    date: '',
-    start: '',
-    end: '',
+    date,
+    start,
+    end: end > start ? end : '',
     themeIds: theme ? [theme.id] : [],
     acknowledged: [],
     people: [
@@ -51,6 +61,30 @@ export function initialDraft(params: URLSearchParams, themes: Theme[], idempoten
     privacyAccepted: false,
   }
   return draft
+}
+
+/** What a direct link fills in (spec 1.5.5): package, themes, date, time, the request and the handle. */
+export interface LinkPrefill {
+  package_id: string
+  theme_ids: string[]
+  starts_at: string
+  ends_at: string
+  ig_handle: string | null
+  special_request: string
+}
+
+/** A new draft filled in from a direct link. */
+export function draftFromLink(link: LinkPrefill, idempotencyKey: string): EnquiryDraft {
+  return {
+    ...initialDraft(new URLSearchParams(), [], idempotencyKey),
+    packageId: link.package_id,
+    date: studioDate(new Date(link.starts_at)),
+    start: formatTime(link.starts_at),
+    end: formatTime(link.ends_at),
+    themeIds: link.theme_ids,
+    specialRequest: link.special_request,
+    igHandle: link.ig_handle ?? '',
+  }
 }
 
 /** Themes that can be enquired on a studio date: listed and running that day (private.theme_bookable_on). */
@@ -76,6 +110,7 @@ export const HANDLE_RE = /^[a-z0-9._]{1,30}$/
 export function draftProblems(
   draft: EnquiryDraft,
   pkg: Package | undefined,
+  isPeopleRuleLifted = false,
 ): Record<string, string> {
   const problems: Record<string, string> = {}
   if (!pkg) problems.package = 'Choose a package.'
@@ -83,7 +118,7 @@ export function draftProblems(
     problems.time = 'Choose a date, start and end time.'
   if (pkg?.theme_count && (draft.themeIds.length < 1 || draft.themeIds.length > pkg.theme_count))
     problems.themes = `Choose 1 to ${pkg.theme_count} theme${pkg.theme_count === 1 ? '' : 's'}.`
-  const people = peopleProblem(draft.people)
+  const people = peopleProblem(draft.people, isPeopleRuleLifted)
   if (people) problems.participants = people
   if (!HANDLE_RE.test(normaliseHandle(draft.igHandle)))
     problems.ig_handle = 'Use your Instagram handle: letters, numbers, dots and underscores.'
@@ -100,9 +135,11 @@ export function toPayload(
   draft: EnquiryDraft,
   pkg: Package,
   terms: { terms: Terms; privacy: Terms },
+  linkToken?: string,
 ): EnquiryPayload {
   const themeIds = pkg.theme_count === null ? [] : draft.themeIds
   return {
+    ...(linkToken ? { link_token: linkToken } : {}),
     idempotency_key: draft.idempotencyKey,
     package_id: pkg.id,
     theme_ids: themeIds,

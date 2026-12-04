@@ -24,7 +24,8 @@ import { ThemePicker } from './ThemePicker'
 import { Section } from './Section'
 import { TimeFields } from './TimeFields'
 
-// The enquiry form (spec 1.5.4, AC-03 to AC-05). Direct enquiry links (Phase 4) open it pre-filled.
+// The enquiry form (spec 1.5.4, AC-03 to AC-05). The calendar opens it with a theme, date and time filled in;
+// direct enquiry links (AC-11) open it filled in by the studio and send the link's token with it.
 
 export function EnquiryPage() {
   const themes = useThemes()
@@ -50,11 +51,21 @@ export function EnquiryPage() {
   )
 }
 
+/** A direct enquiry link the form came from. */
+export interface FormLink {
+  token: string
+  /** The studio lifted the 1 model and 1 photographer rule for this link. */
+  isPeopleRuleLifted: boolean
+}
+
 interface FormProps {
   themes: Theme[]
   packages: Package[]
   settings: StudioSettings
   terms: { terms: Terms; privacy: Terms }
+  /** A filled-in draft, from a direct link; otherwise the form reads the page's query string. */
+  initial?: EnquiryDraft
+  link?: FormLink
 }
 
 const TIME_MESSAGES: Record<string, string> = {
@@ -64,11 +75,14 @@ const TIME_MESSAGES: Record<string, string> = {
   TOO_SHORT: 'The minimum booking is 1 hour.',
 }
 
-function EnquiryForm({ themes, packages, settings, terms }: FormProps) {
+export function EnquiryForm({ themes, packages, settings, terms, initial, link }: FormProps) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [draft, setDraft] = useState(() => initialDraft(params, themes, crypto.randomUUID()))
+  const [draft, setDraft] = useState(
+    () => initial ?? initialDraft(params, themes, crypto.randomUUID()),
+  )
+  const isPeopleRuleLifted = link?.isPeopleRuleLifted ?? false
   const [images, setImages] = useState<Blob[]>([])
   const [captcha, setCaptcha] = useState<string | null>(null)
   const [captchaReset, setCaptchaReset] = useState(0)
@@ -114,7 +128,7 @@ function EnquiryForm({ themes, packages, settings, terms }: FormProps) {
     setServerFields({})
   }
 
-  const problems = draftProblems(draft, pkg)
+  const problems = draftProblems(draft, pkg, isPeopleRuleLifted)
   const timeCode = time ? check.data?.time_error : null
   if (timeCode) problems.time = TIME_MESSAGES[timeCode] ?? 'Choose another time.'
   const unconfirmed = draft.themeIds.filter(
@@ -133,7 +147,8 @@ function EnquiryForm({ themes, packages, settings, terms }: FormProps) {
     serverFields[field] ?? (showProblems ? problems[field] : undefined)
 
   const submit = useMutation({
-    mutationFn: () => submitEnquiry(toPayload(draft, pkg, terms), captcha ?? '', images),
+    mutationFn: () =>
+      submitEnquiry(toPayload(draft, pkg, terms, link?.token), captcha ?? '', images),
     onSuccess: (data) =>
       navigate(`/s/${data.token}`, {
         state: { justSent: true, overlapping: data.overlapping_count },
@@ -175,7 +190,9 @@ function EnquiryForm({ themes, packages, settings, terms }: FormProps) {
         Enquire
       </h1>
       <p className="sec small" style={{ marginBottom: 20 }}>
-        Takes about 3 minutes. You&apos;ll get a private link to follow your enquiry.
+        {link
+          ? 'We filled this in for you. Change anything you like, add your details and send it.'
+          : "Takes about 3 minutes. You'll get a private link to follow your enquiry."}
       </p>
       <div className="cols aside">
         <form
@@ -287,6 +304,7 @@ function EnquiryForm({ themes, packages, settings, terms }: FormProps) {
             errorFor={errorFor}
             onChange={update}
             onImagesChange={setImages}
+            isPeopleRuleLifted={isPeopleRuleLifted}
           />
 
           <div className="stack" style={gap('12px')}>

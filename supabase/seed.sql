@@ -3,7 +3,7 @@
 
 -- ---------------------------------------------------------------- local test accounts (local stack only)
 -- Owner: owner@takastudio.test / local-owner-password   Admin: admin@takastudio.test / local-admin-password
--- owner2@ to owner4@ and admin2@ to admin4@ (same passwords) exist so parallel end-to-end tests never share an account.
+-- owner2@ to owner6@ and admin2@ to admin6@ (same passwords) exist so parallel end-to-end tests never share an account.
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -32,6 +32,18 @@ insert into auth.users (
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000008', 'authenticated', 'authenticated',
    'admin4@takastudio.test', extensions.crypt('local-admin-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000009', 'authenticated', 'authenticated',
+   'owner5@takastudio.test', extensions.crypt('local-owner-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000010', 'authenticated', 'authenticated',
+   'admin5@takastudio.test', extensions.crypt('local-admin-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000011', 'authenticated', 'authenticated',
+   'owner6@takastudio.test', extensions.crypt('local-owner-password', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', '10000000-0000-4000-8000-000000000012', 'authenticated', 'authenticated',
+   'admin6@takastudio.test', extensions.crypt('local-admin-password', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
@@ -47,7 +59,11 @@ insert into public.admins (user_id, role, display_name) values
   ('10000000-0000-4000-8000-000000000005', 'owner', 'Owner three'),
   ('10000000-0000-4000-8000-000000000006', 'admin', 'Helper three'),
   ('10000000-0000-4000-8000-000000000007', 'owner', 'Owner four'),
-  ('10000000-0000-4000-8000-000000000008', 'admin', 'Helper four');
+  ('10000000-0000-4000-8000-000000000008', 'admin', 'Helper four'),
+  ('10000000-0000-4000-8000-000000000009', 'owner', 'Owner five'),
+  ('10000000-0000-4000-8000-000000000010', 'admin', 'Helper five'),
+  ('10000000-0000-4000-8000-000000000011', 'owner', 'Owner six'),
+  ('10000000-0000-4000-8000-000000000012', 'admin', 'Helper six');
 
 -- ---------------------------------------------------------------- sample themes (from the approved mock)
 insert into public.themes (id, slug, set_no, title, description, props, tags, available_from, available_to) values

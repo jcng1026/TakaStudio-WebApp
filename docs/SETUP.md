@@ -143,3 +143,24 @@ Until then the header shows only the wordmark.
 5. **Check it:** approve a test enquiry, open its status link on a phone, scan the QR, upload a
    screenshot, then in `/admin` → **To check** mark it paid. The status page should show Reserved and
    the address. Cancel the test booking afterwards (it keeps a paid charge; nothing is refunded).
+
+## 9. Calendar and direct links (Phase 4)
+
+1. **Database:** run the **Deploy database migrations** workflow (release gate first). This adds time
+   blocks, direct enquiry and reservation links, the public availability function, the
+   `enquiry_link` and `reservation_link` message templates, and default link lifetimes (7 days for
+   enquiry links, 48 hours for reservation links; change them in `public.studio_settings` until the settings
+   page exists).
+
+2. **Redeploy the enquiry function.** It now accepts a link token, so link forms reserve or skip the
+   review checks the link allows:
+
+   ```sh
+   npx supabase functions deploy enquiry-submit --no-verify-jwt
+   ```
+
+3. **Check it:** in `/admin` → **Direct links**, make a reservation link for a test time and open it in
+   a private window. Sending it should show Reserved with the booking to pay; the public calendar should
+   show the time as taken. In **Calendar**, block an hour and check the public calendar shows it taken,
+   then remove the block. In **Availability image**, download this month and check it opens as a
+   1080 × 1350 PNG. Cancel the test booking afterwards.

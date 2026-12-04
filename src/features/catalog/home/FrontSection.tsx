@@ -1,5 +1,7 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { InstagramLink } from '../../../components/InstagramLink'
+import { studioDate } from '../../../lib/dates'
 import { mediaUrl } from '../../../lib/media'
 import { STUDIO } from '../../../lib/studio'
 import { gap } from '../../../lib/style'
@@ -50,7 +52,42 @@ export function FrontSection({ themes }: { themes: Theme[] }) {
           </Link>
           <InstagramLink className="btn ghost">Message us on Instagram</InstagramLink>
         </div>
+        <QuickSearch />
+        <Link className="link small" to="/calendar" style={{ alignSelf: 'flex-start' }}>
+          Or open the full calendar
+        </Link>
       </div>
     </section>
+  )
+}
+
+/** Pick a day and see which themes are free on it (/find). */
+function QuickSearch() {
+  const navigate = useNavigate()
+  const today = studioDate()
+  const [date, setDate] = useState(today)
+  return (
+    <form
+      className="quick"
+      onSubmit={(e) => {
+        e.preventDefault()
+        navigate(`/find?date=${date >= today ? date : today}`)
+      }}
+    >
+      <label className="field">
+        <span>Date</span>
+        <input
+          type="date"
+          className="input"
+          min={today}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          required
+        />
+      </label>
+      <button type="submit" className="btn">
+        See free themes
+      </button>
+    </form>
   )
 }

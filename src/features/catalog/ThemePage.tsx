@@ -201,9 +201,16 @@ function BookingAction({ theme, compact = false }: { theme: Theme; compact?: boo
     )
   }
   return (
-    <Link className={`btn ${compact ? 'block' : ''}`} to={`/enquire?theme=${theme.slug}`}>
-      Enquire
-    </Link>
+    <>
+      <Link className={`btn ${compact ? 'block' : ''}`} to={`/enquire?theme=${theme.slug}`}>
+        Enquire
+      </Link>
+      {!compact && (
+        <Link className="link" to={`/calendar?theme=${theme.slug}`}>
+          See free times
+        </Link>
+      )}
+    </>
   )
 }
 

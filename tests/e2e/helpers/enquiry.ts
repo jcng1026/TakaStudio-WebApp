@@ -12,7 +12,8 @@ export interface EnquiryOptions {
   end?: string
 }
 
-function isoDate(daysFromNow: number): string {
+/** A studio date some days from today. */
+export function isoDate(daysFromNow: number): string {
   const d = new Date(Date.now() + daysFromNow * 86_400_000)
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(d)
 }

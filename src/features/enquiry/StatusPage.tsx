@@ -13,7 +13,8 @@ import { useEnquiryStatus } from './queries'
 
 // The customer's private status page (spec 2.3 status, AC-04, AC-07, AC-08). The link is the only way in.
 // It shows the charges, the payment QR and receipt upload while anything is unpaid, and the studio address
-// only while the database releases it (Reserved, until 24 hours after the end).
+// only while the database releases it (Reserved and paid, until 24 hours after the end). A reservation link
+// reserves before payment, so a Reserved booking can still have its booking charge to pay.
 
 const STEPS = ['Sent', 'Approved', 'Paid', 'Reserved']
 
@@ -60,7 +61,11 @@ export function StatusPage() {
   if (justSent)
     return (
       <PageShell>
-        <EnquirySent token={token} onOpen={() => navigate('.', { replace: true, state: null })} />
+        <EnquirySent
+          token={token}
+          isReserved={status.data.status === 'reserved'}
+          onOpen={() => navigate('.', { replace: true, state: null })}
+        />
       </PageShell>
     )
 
@@ -184,15 +189,25 @@ function StatusBody({ e, token }: { e: EnquiryStatus; token: string }) {
         </>
       )
     case 'reserved':
-    case 'awaiting_closeout':
+    case 'awaiting_closeout': {
+      const bookingUnpaid = e.charges.some((c) => c.kind === 'booking' && c.status !== 'paid')
       return (
         <>
+          {bookingUnpaid && (
+            <Note tone="info" icon="clock" title="Your time is reserved">
+              Pay the booking below, then upload your receipt. The address appears here once
+              it&apos;s paid.
+            </Note>
+          )}
           {e.address && <AddressPanel address={e.address} />}
-          {/* The booking charge alone repeats the price panel; extensions add charges worth listing. */}
-          {e.charges.some((c) => c.kind === 'extension') && <PaymentPanel e={e} token={token} />}
+          {/* A paid booking charge alone repeats the price panel; extensions and unpaid bookings need it. */}
+          {(bookingUnpaid || e.charges.some((c) => c.kind === 'extension')) && (
+            <PaymentPanel e={e} token={token} />
+          )}
           <PricePanel e={e} />
         </>
       )
+    }
     case 'rejected':
       return (
         <>
@@ -290,8 +305,21 @@ const NEXT_STEPS = [
   ['Pay in full after approval', 'By the deadline on your status page'],
   ['Booking reserved', 'The address and arrival notes appear on your status page'],
 ]
+const RESERVED_STEPS = [
+  ['Pay the booking', 'The amount and our payment QR are on your status page'],
+  ['Upload your receipt', 'We check it and mark it paid'],
+  ['See you there', 'The address and arrival notes appear on your status page once it is paid'],
+]
 
-function EnquirySent({ token, onOpen }: { token: string; onOpen: () => void }) {
+function EnquirySent({
+  token,
+  isReserved,
+  onOpen,
+}: {
+  token: string
+  isReserved: boolean
+  onOpen: () => void
+}) {
   const [copied, setCopied] = useState(false)
   const url = `${window.location.origin}/s/${token}`
   async function copy() {
@@ -307,10 +335,11 @@ function EnquirySent({ token, onOpen }: { token: string; onOpen: () => void }) {
         <span className="ink">
           <Icon name="check" size={32} />
         </span>
-        <h1 className="display h2">Enquiry sent</h1>
+        <h1 className="display h2">{isReserved ? 'Reserved' : 'Enquiry sent'}</h1>
         <p className="sec">
-          We&apos;ll review it, usually within a day. Everything happens on your private status
-          page.
+          {isReserved
+            ? 'The time is yours. Everything else happens on your private status page.'
+            : "We'll review it, usually within a day. Everything happens on your private status page."}
         </p>
         <div className="panel stack" style={gap('12px')}>
           <div className="label">Your status link</div>
@@ -335,7 +364,7 @@ function EnquirySent({ token, onOpen }: { token: string; onOpen: () => void }) {
         </div>
         <div className="stack" style={gap('10px')}>
           <div className="label">What happens next</div>
-          {NEXT_STEPS.map(([title, text], i) => (
+          {(isReserved ? RESERVED_STEPS : NEXT_STEPS).map(([title, text], i) => (
             <div key={title} className="row top small" style={gap('12px')}>
               <span className="mono ink">0{i + 1}</span>
               <div>
