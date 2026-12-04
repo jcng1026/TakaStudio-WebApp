@@ -8,10 +8,12 @@ import { formatDay, formatTime, formatWhen } from '../../lib/dates'
 import { gap } from '../../lib/style'
 import { formatRinggit } from '../catalog/pricing'
 import type { EnquiryStatus } from './enquiryApi'
+import { AddressPanel, PaymentPanel } from './PaymentPanel'
 import { useEnquiryStatus } from './queries'
 
 // The customer's private status page (spec 2.3 status, AC-04, AC-07, AC-08). The link is the only way in.
-// Payment details, the receipt upload and the address join this page in Phase 3.
+// It shows the charges, the payment QR and receipt upload while anything is unpaid, and the studio address
+// only while the database releases it (Reserved, until 24 hours after the end).
 
 const STEPS = ['Sent', 'Approved', 'Paid', 'Reserved']
 
@@ -80,7 +82,7 @@ export function StatusPage() {
                 </li>
               ))}
             </ol>
-            <StatusBody e={e} />
+            <StatusBody e={e} token={token} />
           </div>
           <div className="stack" style={gap('16px')}>
             <BookingBox e={e} />
@@ -137,7 +139,7 @@ function PricePanel({ e }: { e: EnquiryStatus }) {
   )
 }
 
-function StatusBody({ e }: { e: EnquiryStatus }) {
+function StatusBody({ e, token }: { e: EnquiryStatus; token: string }) {
   const overlap = e.notices.find((n) => n.kind === 'overlap')
   switch (e.status) {
     case 'pending':
@@ -163,9 +165,31 @@ function StatusBody({ e }: { e: EnquiryStatus }) {
               icon="clock"
               title={`Pay by ${formatDay(e.payment_deadline)}, ${formatTime(e.payment_deadline)}`}
             >
-              After that the time is released. We&apos;ll message you on Instagram with how to pay.
+              After that the time is released. Pay the amount below, then upload your receipt.
             </Note>
           )}
+          <PaymentPanel e={e} token={token} />
+          <PricePanel e={e} />
+        </>
+      )
+    case 'payment_submitted':
+      return (
+        <>
+          <Note tone="info" icon="clock" title="We're checking your payment">
+            Your time is held while we check. You&apos;ll see Reserved here once it&apos;s
+            confirmed.
+          </Note>
+          <PaymentPanel e={e} token={token} />
+          <PricePanel e={e} />
+        </>
+      )
+    case 'reserved':
+    case 'awaiting_closeout':
+      return (
+        <>
+          {e.address && <AddressPanel address={e.address} />}
+          {/* The booking charge alone repeats the price panel; extensions add charges worth listing. */}
+          {e.charges.some((c) => c.kind === 'extension') && <PaymentPanel e={e} token={token} />}
           <PricePanel e={e} />
         </>
       )
@@ -195,7 +219,9 @@ function StatusBody({ e }: { e: EnquiryStatus }) {
               ? 'Another booking for this time was confirmed first.'
               : e.status === 'expired'
                 ? 'The payment deadline passed, so the time was released.'
-                : 'The studio cancelled this enquiry.'}
+                : e.cancel_reason
+                  ? `The studio cancelled this booking: “${e.cancel_reason}”`
+                  : 'The studio cancelled this booking.'}
           </Note>
           <Link className="btn" to="/enquire" style={{ alignSelf: 'flex-start' }}>
             Send a new enquiry

@@ -7,9 +7,9 @@
 // Secrets: TURNSTILE_SECRET_KEY, ALLOWED_ORIGIN (local values in config.jsonc edge_runtime.secrets).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { env, fail, reply, corsHeaders, serviceKey } from '../_shared/http.ts'
+import { isWebp, MAX_IMAGE_BYTES } from '../_shared/images.ts'
 
 const MAX_IMAGES = 3
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024
 
 // Database error codes from submit_enquiry -> HTTP status and the message the customer sees.
 const ERRORS: Record<string, [number, string]> = {
@@ -40,12 +40,6 @@ async function captchaPasses(token: string, ip: string | null): Promise<boolean>
   if (!res.ok) throw new Error(`Turnstile answered ${res.status}`)
   const result = await res.json()
   return result.success === true
-}
-
-/** WebP files start with "RIFF", a 4-byte size, then "WEBP". The declared type is not trusted. */
-function isWebp(bytes: Uint8Array): boolean {
-  const text = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to))
-  return bytes.length > 12 && text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP'
 }
 
 function clientIp(req: Request): string | null {

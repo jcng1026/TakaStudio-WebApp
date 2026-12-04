@@ -10,13 +10,16 @@ import { formatRinggit } from '../../catalog/pricing'
 import { AdminTopBar } from '../AdminLayout'
 import { ApproveSheet, OpenDmLink, RejectSheet } from './DecisionSheets'
 import {
+  ACTIVE_STATUSES,
+  type AdminCharge,
   type AdminEnquiry,
   type EnquiryDetail,
   fetchEnquiry,
   fetchEnquiryDetail,
-  signedImageUrls,
+  signedUrls,
 } from './enquiriesApi'
 import { ENQUIRY_STATUS, statusLink } from './messages'
+import { CancelSheet, ChargesPanel, ExtendSheet, MarkPaidSheet } from './PaymentSheets'
 
 const NSFW_LABEL = {
   slight: 'Slight · suggestive',
@@ -25,7 +28,9 @@ const NSFW_LABEL = {
 }
 const ROLE_LABEL = { model: 'Model', photographer: 'Photographer', helper: 'Helper' }
 
-/** One enquiry: collisions first, then the booking, participants, customer and price (spec 2.3, AC-06). */
+type OpenSheet = 'approve' | 'reject' | 'cancel' | 'extend' | { markPaid: AdminCharge } | null
+
+/** One enquiry: collisions first, then the booking, charges, participants, customer and price (spec 2.3, AC-06). */
 export function EnquiryReviewPage() {
   const { id = '' } = useParams()
   const queryClient = useQueryClient()
@@ -37,7 +42,7 @@ export function EnquiryReviewPage() {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   })
-  const [sheet, setSheet] = useState<'approve' | 'reject' | null>(null)
+  const [sheet, setSheet] = useState<OpenSheet>(null)
 
   if (!enquiry.data || !detail.data) {
     return (
@@ -60,17 +65,39 @@ export function EnquiryReviewPage() {
     await queryClient.invalidateQueries({ queryKey: ['admin', 'enquiry-detail', id] })
   }
 
-  const actions = e.status === 'pending' && (
-    <div className="row" style={gap('8px')}>
-      <OpenDmLink enquiry={e} detail={d} link={link} />
-      <button type="button" className="btn danger sm" onClick={() => setSheet('reject')}>
-        Reject
-      </button>
-      <button type="button" className="btn sm" onClick={() => setSheet('approve')}>
-        Approve
-      </button>
-    </div>
-  )
+  const isReserved = e.status === 'reserved' || e.status === 'awaiting_closeout'
+  const actions =
+    e.status === 'pending' ? (
+      <div className="row" style={gap('8px')}>
+        <OpenDmLink enquiry={e} detail={d} link={link} />
+        <button type="button" className="btn danger sm" onClick={() => setSheet('reject')}>
+          Reject
+        </button>
+        <button type="button" className="btn sm" onClick={() => setSheet('approve')}>
+          Approve
+        </button>
+      </div>
+    ) : (
+      ACTIVE_STATUSES.includes(e.status) && (
+        <div className="row" style={gap('8px')}>
+          <button type="button" className="btn danger sm" onClick={() => setSheet('cancel')}>
+            Cancel booking
+          </button>
+          {isReserved && (
+            <button type="button" className="btn sm" onClick={() => setSheet('extend')}>
+              <Icon name="plus" size={16} /> Add time
+            </button>
+          )}
+        </div>
+      )
+    )
+  const sheetProps = {
+    enquiry: e,
+    detail: d,
+    link,
+    onClose: () => setSheet(null),
+    onDone: onDecided,
+  }
 
   return (
     <>
@@ -105,6 +132,7 @@ export function EnquiryReviewPage() {
             </div>
             <Collisions d={d} />
             <BookingPanel e={e} d={d} />
+            <ChargesPanel e={e} d={d} onMarkPaid={(charge) => setSheet({ markPaid: charge })} />
             <Participants d={d} />
           </div>
           <div className="stack" style={gap('16px')}>
@@ -114,23 +142,12 @@ export function EnquiryReviewPage() {
           </div>
         </div>
       </div>
-      {sheet === 'approve' && (
-        <ApproveSheet
-          enquiry={e}
-          detail={d}
-          link={link}
-          onClose={() => setSheet(null)}
-          onDone={onDecided}
-        />
-      )}
-      {sheet === 'reject' && (
-        <RejectSheet
-          enquiry={e}
-          detail={d}
-          link={link}
-          onClose={() => setSheet(null)}
-          onDone={onDecided}
-        />
+      {sheet === 'approve' && <ApproveSheet {...sheetProps} />}
+      {sheet === 'reject' && <RejectSheet {...sheetProps} />}
+      {sheet === 'cancel' && <CancelSheet {...sheetProps} />}
+      {sheet === 'extend' && <ExtendSheet {...sheetProps} />}
+      {typeof sheet === 'object' && sheet && (
+        <MarkPaidSheet {...sheetProps} charge={sheet.markPaid} />
       )}
     </>
   )
@@ -175,8 +192,11 @@ function Collisions({ d }: { d: EnquiryDetail }) {
 
 function BookingPanel({ e, d }: { e: AdminEnquiry; d: EnquiryDetail }) {
   const images = useQuery({
-    queryKey: ['admin', 'reference-images', d.reference_images],
-    queryFn: () => signedImageUrls(d.reference_images),
+    queryKey: ['admin', 'signed-urls', d.reference_images],
+    queryFn: async () => {
+      const urls = await signedUrls(d.reference_images)
+      return d.reference_images.flatMap((path) => urls.get(path) ?? [])
+    },
     enabled: d.reference_images.length > 0,
     staleTime: 5 * 60_000,
   })
@@ -290,6 +310,7 @@ function PricePanel({ e }: { e: AdminEnquiry }) {
         </p>
       )}
       {e.rejection_reason && <p className="small sec">Reason: {e.rejection_reason}</p>}
+      {e.cancel_reason && <p className="small sec">Cancelled: {e.cancel_reason}</p>}
     </div>
   )
 }

@@ -31,8 +31,8 @@ set local role anon;
 select lives_ok('select public.health()', 'anonymous visitors can call health()');
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(public.health()) as k),
-  array['db_time', 'status'],
-  'health() exposes only status and db_time'
+  array['db_time', 'expiry_job_ran_at', 'status'],
+  'health() exposes only status, db_time and when the expiry job last ran'
 );
 reset role;
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { publicEnv, supabase } from '../../lib/supabase'
-import { fetchHealth, type HealthResult } from './health'
+import { formatDay, formatTime } from '../../lib/dates'
+import { type ExpiryJob, fetchHealth, type HealthResult } from './health'
 
 type HealthState = { phase: 'checking' } | { phase: 'done'; result: HealthResult }
 
@@ -36,6 +37,14 @@ export function HealthPage() {
         <dd data-testid="db-status">
           <DatabaseStatus state={state} />
         </dd>
+        {state.phase === 'done' && state.result.ok && (
+          <>
+            <dt className="text-neutral-500">Expiry job</dt>
+            <dd data-testid="expiry-status">
+              <ExpiryStatus job={state.result.expiryJob} />
+            </dd>
+          </>
+        )}
       </dl>
     </main>
   )
@@ -45,4 +54,11 @@ function DatabaseStatus({ state }: { state: HealthState }) {
   if (state.phase === 'checking') return <span>Checking…</span>
   if (!state.result.ok) return <span className="text-red-700">{state.result.message}</span>
   return <span className="text-green-700">OK</span>
+}
+
+function ExpiryStatus({ job }: { job: ExpiryJob }) {
+  if (!job.lastRunAt) return <span className="text-red-700">Never ran</span>
+  const when = `${formatDay(job.lastRunAt)}, ${formatTime(job.lastRunAt)}`
+  if (job.state === 'late') return <span className="text-red-700">Stopped · last ran {when}</span>
+  return <span className="text-green-700">OK · last ran {formatTime(job.lastRunAt)}</span>
 }

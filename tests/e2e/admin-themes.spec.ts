@@ -1,20 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { signInAsAdmin } from './helpers/admin.ts'
+import { makePng } from './helpers/images.ts'
 
 // AC-16 (manage themes from the phone) and AC-14 (only the Owner deletes forever).
-// A real PNG drawn by the browser; the editor converts it to WebP before upload.
-async function makePng(page: import('@playwright/test').Page): Promise<Buffer> {
-  const dataUrl = await page.evaluate(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 64
-    canvas.height = 48
-    const ctx = canvas.getContext('2d')!
-    ctx.fillStyle = '#c0392b'
-    ctx.fillRect(0, 0, 64, 48)
-    return canvas.toDataURL('image/png')
-  })
-  return Buffer.from(dataUrl.split(',')[1], 'base64')
-}
 
 test('admins create, price, photograph, hide, bin and restore a theme', async ({
   page,

@@ -1,4 +1,13 @@
-export type HealthResult = { ok: true; dbTime: string } | { ok: false; message: string }
+// The expiry job runs every minute (pg_cron); a heartbeat older than this means it has stopped (FMEA).
+const JOB_LATE_AFTER_MS = 5 * 60_000
+
+export interface ExpiryJob {
+  state: 'ok' | 'late' | 'never'
+  lastRunAt: string | null
+}
+
+export type HealthResult =
+  { ok: true; dbTime: string; expiryJob: ExpiryJob } | { ok: false; message: string }
 
 interface RpcError {
   message: string
@@ -21,7 +30,15 @@ export function parseHealth(data: unknown, error: RpcError | null): HealthResult
   if (!isRecord(data) || data.status !== 'ok' || typeof data.db_time !== 'string') {
     return { ok: false, message: UNEXPECTED }
   }
-  return { ok: true, dbTime: data.db_time }
+  const ranAt = data.expiry_job_ran_at ?? null
+  if (ranAt !== null && typeof ranAt !== 'string') return { ok: false, message: UNEXPECTED }
+  return { ok: true, dbTime: data.db_time, expiryJob: expiryJob(data.db_time, ranAt) }
+}
+
+function expiryJob(dbTime: string, lastRunAt: string | null): ExpiryJob {
+  if (lastRunAt === null) return { state: 'never', lastRunAt }
+  const age = Date.parse(dbTime) - Date.parse(lastRunAt)
+  return { state: age <= JOB_LATE_AFTER_MS ? 'ok' : 'late', lastRunAt }
 }
 
 export async function fetchHealth(client: HealthRpcClient): Promise<HealthResult> {
