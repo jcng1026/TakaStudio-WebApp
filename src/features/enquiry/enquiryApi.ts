@@ -116,6 +116,7 @@ export async function quoteEnquiry(
 }
 
 export interface EnquiryPayload {
+  link_token?: string
   idempotency_key: string
   package_id: string
   theme_ids: string[]

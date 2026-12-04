@@ -4,11 +4,15 @@ import { Icon, type IconName } from '../../components/Icon'
 import { LoadState } from '../../components/PageShell'
 import { signOut, useAdminStatus, useRefreshAdminStatus } from './auth/adminAuth'
 
-// Admin areas so far; later phases add the calendar, links, dashboard and settings (spec 3.0).
-const NAV: { to: string; icon: IconName; label: string }[] = [
-  { to: '/admin/enquiries', icon: 'inbox', label: 'Enquiries' },
-  { to: '/admin/themes', icon: 'image', label: 'Themes' },
-  { to: '/admin/promotions', icon: 'megaphone', label: 'Promotions' },
+// Admin areas so far; later phases add the dashboard and settings (spec 3.0). The phone tab bar uses the
+// short labels so every area fits in one row.
+const NAV: { to: string; icon: IconName; label: string; short: string }[] = [
+  { to: '/admin/enquiries', icon: 'inbox', label: 'Enquiries', short: 'Enquiries' },
+  { to: '/admin/calendar', icon: 'calendar', label: 'Calendar', short: 'Calendar' },
+  { to: '/admin/themes', icon: 'image', label: 'Themes', short: 'Themes' },
+  { to: '/admin/promotions', icon: 'megaphone', label: 'Promotions', short: 'Promos' },
+  { to: '/admin/links', icon: 'link', label: 'Direct links', short: 'Links' },
+  { to: '/admin/image', icon: 'download', label: 'Availability image', short: 'Image' },
 ]
 
 /** Admin shell (sidebar on desktop, tab bar on phones). Only verified admin sessions get in. */
@@ -56,7 +60,8 @@ export function AdminLayout() {
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className={({ isActive }) => (isActive ? 'on' : '')}>
               <Icon name={n.icon} size={20} />
-              {n.label}
+              <span aria-hidden="true">{n.short}</span>
+              <span className="sr-only">{n.label}</span>
             </NavLink>
           ))}
           <button type="button" className="tab-signout" onClick={onSignOut}>

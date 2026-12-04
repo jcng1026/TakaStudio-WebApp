@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { defaultDeadline, dmUrl, fillTemplate, statusLink } from './messages'
+import { defaultDeadline, dmUrl, fillLinkTemplate, fillTemplate, statusLink } from './messages'
 
 const values = {
   name: 'Rei',
@@ -50,5 +50,24 @@ describe('defaultDeadline', () => {
   test('keeps a time already on the hour', () => {
     const d = defaultDeadline(new Date('2026-12-02T10:00:00Z'), 48)
     expect(d.toISOString()).toBe('2026-12-04T10:00:00.000Z')
+  })
+})
+
+describe('fillLinkTemplate', () => {
+  test('fills a reservation link message in studio time', () => {
+    const body = '{theme} on {date}, {time} at RM{total}: {link} (until {expires})'
+    expect(
+      fillLinkTemplate(body, {
+        themes: 'Retro Bar',
+        startsAt: '2026-12-12T11:00:00Z',
+        endsAt: '2026-12-12T13:00:00Z',
+        total: 290,
+        expiresAt: '2026-12-06T05:30:00Z',
+        link: 'https://example.test/r/tok',
+      }),
+    ).toBe(
+      'Retro Bar on Sat 12 Dec 2026, 19:00–21:00 at RM290: https://example.test/r/tok ' +
+        '(until Sun 6 Dec 2026, 13:30)',
+    )
   })
 })

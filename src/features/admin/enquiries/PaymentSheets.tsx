@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../../components/Icon'
 import { Sheet } from '../../../components/Sheet'
-import { StatusDot } from '../../../components/StatusDot'
 import { formatDay, formatTime } from '../../../lib/dates'
 import { gap } from '../../../lib/style'
 import { formatRinggit } from '../../catalog/pricing'
@@ -22,7 +21,8 @@ import {
   signedUrls,
   useTemplates,
 } from './enquiriesApi'
-import { ENQUIRY_STATUS, fillTemplate, messageValues, sendViaInstagram } from './messages'
+import { fillTemplate, messageValues, sendViaInstagram } from './messages'
+import { PartyName, PartyStatus } from './CollisionParty'
 
 // Charges, mark paid, cancel and extensions (spec 1.5.4 Payment, 2.3 charge-mark-paid and booking-extend,
 // AC-07, AC-17). The database decides what each step may do; these sheets show the outcome and, when the
@@ -357,12 +357,12 @@ export function ExtendSheet({ enquiry: e, onClose, onDone }: SheetProps) {
           <div className="small stack" style={gap('6px')}>
             <div className="strong">The extra time overlaps</div>
             <ul className="list">
-              {collisions.map((c) => (
-                <li key={c.enquiry_id} className="row spread wrapr" style={gap('8px')}>
+              {collisions.map((c, i) => (
+                <li key={i} className="row spread wrapr" style={gap('8px')}>
                   <span className="num">
-                    @{c.ig_handle} · {formatTime(c.starts_at)}–{formatTime(c.ends_at)}
+                    <PartyName c={c} /> · {formatTime(c.starts_at)}–{formatTime(c.ends_at)}
                   </span>
-                  <StatusDot {...ENQUIRY_STATUS[c.status]} />
+                  <PartyStatus c={c} />
                 </li>
               ))}
             </ul>

@@ -82,6 +82,12 @@ describe('participants', () => {
     expect(peopleProblem([person('model'), person('photographer')])).toBeNull()
   })
 
+  test('a direct link can lift the model and photographer rule, but not the nickname rule', () => {
+    expect(peopleProblem([person('helper')], true)).toBeNull()
+    expect(peopleProblem([], true)).toMatch(/at least 1/)
+    expect(peopleProblem([person('helper', ' ')], true)).toMatch(/nickname/)
+  })
+
   test('changes one person without touching the list', () => {
     const people = [person('model', 'a'), person('photographer', 'b')]
     const changed = updatePerson(people, 1, { isStudent: true })

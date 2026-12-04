@@ -26,10 +26,12 @@ const MINIMUM: Record<Role, number> = { model: 1, photographer: 1, helper: 0 }
 interface PeoplePickerProps {
   pkg: Package
   people: Person[]
+  /** A direct enquiry link lifted the 1 model and 1 photographer rule: any roles, at least 1 person. */
+  isRuleLifted?: boolean
   onChange: (people: Person[]) => void
 }
 
-export function PeoplePicker({ pkg, people, onChange }: PeoplePickerProps) {
+export function PeoplePicker({ pkg, people, isRuleLifted = false, onChange }: PeoplePickerProps) {
   const extras = extraPeople(people, pkg.included_people)
   return (
     <div className="stack" style={gap('12px')}>
@@ -45,7 +47,7 @@ export function PeoplePicker({ pkg, people, onChange }: PeoplePickerProps) {
                 <button
                   type="button"
                   aria-label={`Fewer ${ROLE_PLURAL[role].toLowerCase()}`}
-                  disabled={n <= MINIMUM[role]}
+                  disabled={isRuleLifted ? n === 0 || people.length <= 1 : n <= MINIMUM[role]}
                   onClick={() => onChange(setRoleCount(people, role, n - 1))}
                 >
                   −

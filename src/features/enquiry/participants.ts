@@ -38,9 +38,11 @@ export function updatePerson(people: Person[], index: number, change: Partial<Pe
   return people.map((p, i) => (i === index ? { ...p, ...change } : p))
 }
 
-/** Why the list cannot be sent yet, or null. Matches the database's check in submit_enquiry. */
-export function peopleProblem(people: Person[]): string | null {
-  if (countRole(people, 'model') < 1 || countRole(people, 'photographer') < 1)
+/** Why the list cannot be sent yet, or null. Matches the database's check in submit_enquiry. A direct
+ * enquiry link can lift the 1 model and 1 photographer rule (spec 1.5.5); one person is still needed. */
+export function peopleProblem(people: Person[], isRuleLifted = false): string | null {
+  if (people.length === 0) return 'Add at least 1 person.'
+  if (!isRuleLifted && (countRole(people, 'model') < 1 || countRole(people, 'photographer') < 1))
     return 'Add at least 1 model and 1 photographer.'
   if (people.some((p) => p.nickname.trim() === '' || p.nickname.trim().length > 40))
     return 'Give every person a nickname (up to 40 characters).'

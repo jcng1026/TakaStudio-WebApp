@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import type { Package, Theme } from '../catalog/api'
 import type { Terms } from './enquiryApi'
-import { draftProblems, initialDraft, normaliseHandle, themesOnDate, toPayload } from './draft'
+import {
+  draftFromLink,
+  draftProblems,
+  initialDraft,
+  normaliseHandle,
+  themesOnDate,
+  toPayload,
+} from './draft'
 
 const theme = (slug: string, extra: Partial<Theme> = {}) =>
   ({
@@ -51,8 +58,8 @@ describe('initialDraft', () => {
     expect(draft.people.map((p) => p.role)).toEqual(['model', 'photographer'])
   })
 
-  test('ignores unknown themes and other link values', () => {
-    const params = new URLSearchParams('theme=nope&package=full&date=2026-12-10&start=12:00')
+  test('ignores unknown themes and never takes the package from the address', () => {
+    const params = new URLSearchParams('theme=nope&package=full')
     const draft = initialDraft(params, [theme('cyberpunk')], 'key')
     expect(draft).toMatchObject({ packageId: 'basic', date: '', start: '', themeIds: [] })
   })
@@ -144,5 +151,52 @@ describe('toPayload', () => {
 
   test('normalises handles', () => {
     expect(normaliseHandle('  @Hanabi_Cos ')).toBe('hanabi_cos')
+  })
+})
+
+describe('pre-filled forms', () => {
+  test('the calendar fills in the date and time from the address', () => {
+    const params = new URLSearchParams('theme=cyberpunk&date=2026-12-12&start=10:30&end=14:00')
+    expect(initialDraft(params, [theme('cyberpunk')], 'k')).toMatchObject({
+      themeIds: ['id-cyberpunk'],
+      date: '2026-12-12',
+      start: '10:30',
+      end: '14:00',
+    })
+  })
+
+  test('ignores a malformed date or time, and an end before the start', () => {
+    const bad = (q: string) => initialDraft(new URLSearchParams(q), [], 'k')
+    expect(bad('date=12-12-2026&start=10:00')).toMatchObject({ date: '', start: '', end: '' })
+    expect(bad('date=2026-12-12&start=10:15')).toMatchObject({ date: '2026-12-12', start: '' })
+    expect(bad('date=2026-12-12&start=14:00&end=12:00')).toMatchObject({ start: '14:00', end: '' })
+  })
+
+  test('a direct link fills in package, themes, time, handle and request in studio time', () => {
+    const draft = draftFromLink(
+      {
+        package_id: 'small',
+        theme_ids: ['a', 'b'],
+        starts_at: '2026-12-12T11:00:00Z', // 19:00 in Kuala Lumpur
+        ends_at: '2026-12-12T13:00:00Z',
+        ig_handle: 'kuro.shots',
+        special_request: 'Fog',
+      },
+      'k',
+    )
+    expect(draft).toMatchObject({
+      packageId: 'small',
+      themeIds: ['a', 'b'],
+      date: '2026-12-12',
+      start: '19:00',
+      end: '21:00',
+      igHandle: 'kuro.shots',
+      specialRequest: 'Fog',
+    })
+  })
+
+  test('the link token goes with the form only when there is one', () => {
+    expect(toPayload(filledDraft(), small, terms)).not.toHaveProperty('link_token')
+    expect(toPayload(filledDraft(), small, terms, 'tok')).toMatchObject({ link_token: 'tok' })
   })
 })

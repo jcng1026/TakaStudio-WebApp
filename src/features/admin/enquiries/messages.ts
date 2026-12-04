@@ -27,7 +27,33 @@ export function fillTemplate(body: string, v: MessageValues): string {
     deadline: v.deadline ? `${formatDay(v.deadline)}, ${formatTime(v.deadline)}` : '',
     status_link: v.statusLink,
   }
+  return fillPlaceholders(body, values)
+}
+
+/** Replaces {key} with its value; unknown placeholders stay as typed. */
+function fillPlaceholders(body: string, values: Record<string, string>): string {
   return body.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
+}
+
+export interface LinkMessageValues {
+  themes: string
+  startsAt: string
+  endsAt: string
+  total: number | null
+  expiresAt: string
+  link: string
+}
+
+/** Fills a direct link message: {theme} {date} {time} {total} {expires} {link}. */
+export function fillLinkTemplate(body: string, v: LinkMessageValues): string {
+  return fillPlaceholders(body, {
+    theme: v.themes,
+    date: formatDay(v.startsAt),
+    time: `${formatTime(v.startsAt)}–${formatTime(v.endsAt)}`,
+    total: v.total === null ? '' : String(v.total),
+    expires: `${formatDay(v.expiresAt)}, ${formatTime(v.expiresAt)}`,
+    link: v.link,
+  })
 }
 
 /** The customer's Instagram DM thread. Handles are already limited to [a-z0-9._] by the database. */

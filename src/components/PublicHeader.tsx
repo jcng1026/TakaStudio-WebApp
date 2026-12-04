@@ -7,6 +7,7 @@ import { InstagramLink } from './InstagramLink'
 const LINKS = [
   { to: '/#themes', label: 'Themes' },
   { to: '/#packages', label: 'Packages' },
+  { to: '/calendar', label: 'Calendar' },
   { to: '/#how', label: 'How to book' },
 ]
 

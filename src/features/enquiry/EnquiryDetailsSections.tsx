@@ -23,6 +23,8 @@ interface DetailsProps {
   errorFor: (field: string) => string | undefined
   onChange: (change: Partial<EnquiryDraft>) => void
   onImagesChange: (images: Blob[]) => void
+  /** A direct enquiry link lifted the 1 model and 1 photographer rule. */
+  isPeopleRuleLifted?: boolean
 }
 
 export function EnquiryDetailsSections({
@@ -33,6 +35,7 @@ export function EnquiryDetailsSections({
   errorFor,
   onChange,
   onImagesChange,
+  isPeopleRuleLifted = false,
 }: DetailsProps) {
   const isNsfw = draft.nsfw !== 'no'
   return (
@@ -43,7 +46,12 @@ export function EnquiryDetailsSections({
         hint={`${draft.people.length} of ${pkg.included_people}`}
         error={errorFor('participants')}
       >
-        <PeoplePicker pkg={pkg} people={draft.people} onChange={(people) => onChange({ people })} />
+        <PeoplePicker
+          pkg={pkg}
+          people={draft.people}
+          isRuleLifted={isPeopleRuleLifted}
+          onChange={(people) => onChange({ people })}
+        />
       </Section>
 
       <Section n="05" title="Your own equipment" error={errorFor('appliances')}>

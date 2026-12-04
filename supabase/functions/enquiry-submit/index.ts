@@ -2,8 +2,9 @@
 // reference images in the private uploads bucket, then hands everything to public.submit_enquiry, which
 // validates the form, checks collisions and rate limits, and creates the enquiry in one transaction.
 //
-// Request: multipart/form-data with `payload` (the enquiry as JSON, spec 2.3 enquiry-submit), `turnstile_token`
-// and up to 3 `images` (WebP, made in the browser, up to 2 MB each).
+// Request: multipart/form-data with `payload` (the enquiry as JSON, spec 2.3 enquiry-submit, with `link_token`
+// when it comes from a direct enquiry or reservation link), `turnstile_token` and up to 3 `images` (WebP, made
+// in the browser, up to 2 MB each).
 // Secrets: TURNSTILE_SECRET_KEY, ALLOWED_ORIGIN (local values in config.jsonc edge_runtime.secrets).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { env, fail, reply, corsHeaders, serviceKey } from '../_shared/http.ts'
@@ -26,6 +27,15 @@ const ERRORS: Record<string, [number, string]> = {
     'The booking terms were just updated. Please reload the page and accept them again.',
   ],
   RATE_LIMITED: [429, 'Too many enquiries. Please try again later or message us on Instagram.'],
+  SLOT_HELD: [
+    409,
+    'Someone else is paying for this time right now. Please message us on Instagram.',
+  ],
+  LINK_NOT_FOUND: [404, 'This link was not found. Please ask us for a new one.'],
+  LINK_EXPIRED: [
+    410,
+    'This link has already been used or has expired. Please ask us for a new one.',
+  ],
 }
 
 async function captchaPasses(token: string, ip: string | null): Promise<boolean> {
