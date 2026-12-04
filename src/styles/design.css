@@ -2571,3 +2571,12 @@ label.opt {
 .chip.on .n {
   color: inherit;
 }
+/* The studio's DuitNow QR on the status page: white behind it so banking apps can scan it in dark mode. */
+.pay-qr {
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  padding: 8px;
+  border-radius: var(--r-sm);
+}

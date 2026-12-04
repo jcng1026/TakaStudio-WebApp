@@ -107,7 +107,8 @@ insert into public.promotions (id, title, body, fine_print, when_label, poster_p
 
 -- ---------------------------------------------------------------- sample enquiries (10 days from now)
 -- Two overlapping pending enquiries on Cyberpunk, a reservation covering Japanese Classroom 11:00-16:00,
--- one covering Fantasy Christmas 13:00-14:00 (partly reserved for a 12:00-15:00 request) and a rejected one.
+-- one covering Fantasy Christmas 13:00-14:00 (partly reserved for a 12:00-15:00 request), an approved one
+-- waiting for payment on Halloween Temple, and a rejected one. Reserved ones are paid; the approved one is not.
 -- Status links: /s/<token> with the tokens below (rpad to 32 characters).
 with e (id, status, package_id, day, starts, ends, handle, token, name, phone, nsfw, theme_ids, reason) as (values
   ('50000000-0000-4000-8000-000000000001'::uuid, 'pending'::public.enquiry_status, 'small', 10, time '12:00', time '15:00',
@@ -124,7 +125,10 @@ with e (id, status, package_id, day, starts, ends, handle, token, name, phone, n
    array['20000000-0000-4000-8000-000000000002']::uuid[], null),
   ('50000000-0000-4000-8000-000000000005', 'rejected', 'basic', 5, time '18:00', time '19:00',
    'mika.lens', 'seed-mika-rejected', 'Mika', '0123456781', null,
-   array['20000000-0000-4000-8000-000000000003']::uuid[], 'The Retro Bar is closed for repairs that evening.')
+   array['20000000-0000-4000-8000-000000000003']::uuid[], 'The Retro Bar is closed for repairs that evening.'),
+  ('50000000-0000-4000-8000-000000000006', 'approved', 'basic', 12, time '15:00', time '16:00',
+   'sora.snaps', 'seed-sora-approved', 'Sora', '0123456786', null,
+   array['20000000-0000-4000-8000-000000000005']::uuid[], null)
 ), inserted as (
   insert into public.enquiries (id, status, package_id, starts_at, ends_at, ig_handle, people, students, quote,
                                 price_lines, total, payment_deadline, rejection_reason, terms_version_id,
@@ -133,9 +137,9 @@ with e (id, status, package_id, day, starts, ends, handle, token, name, phone, n
          (public.studio_today() + e.day + e.starts) at time zone 'Asia/Kuala_Lumpur',
          (public.studio_today() + e.day + e.ends) at time zone 'Asia/Kuala_Lumpur',
          e.handle, 2, 0, q.quote,
-         case when e.status = 'reserved' then q.quote -> 'lines' end,
-         case when e.status = 'reserved' then (q.quote ->> 'total')::int end,
-         case when e.status = 'reserved' then now() end,
+         case when e.status in ('reserved', 'approved') then q.quote -> 'lines' end,
+         case when e.status in ('reserved', 'approved') then (q.quote ->> 'total')::int end,
+         case e.status when 'reserved' then now() when 'approved' then now() + interval '2 days' end,
          e.reason,
          (select id from public.terms_versions where kind = 'terms' and version = 1),
          (select id from public.terms_versions where kind = 'privacy' and version = 1),
@@ -155,6 +159,22 @@ with e (id, status, package_id, day, starts, ends, handle, token, name, phone, n
 insert into private.participants (enquiry_id, position, nickname, role, is_student)
 select e.id, p.position, case p.position when 0 then e.name else 'Cam' end, p.role, false
 from e cross join (values (0::smallint, 'model'::public.participant_role), (1, 'photographer')) as p(position, role);
+
+insert into public.charges (enquiry_id, kind, label, amount, status, method, paid_at)
+select id, 'booking', 'Booking', total,
+       case when status = 'reserved' then 'paid' else 'unpaid' end::public.charge_status,
+       case when status = 'reserved' then 'duitnow'::public.payment_method end,
+       case when status = 'reserved' then now() end
+from public.enquiries
+where id::text like '50000000-%' and status in ('approved', 'reserved');
+
+-- ---------------------------------------------------------------- studio details (local sample)
+-- A made-up address so reserved status pages show one locally. No payment QR, so the "contact us" fallback
+-- (EC-04) shows; production sets both by SQL (docs/SETUP.md).
+update private.studio_details
+set address = 'Sample Studio, 1 Jalan Contoh, 50000 Kuala Lumpur (local test address)',
+    arrival_instructions = 'Take the lift to level 3 and ring the bell at unit 3-1.',
+    maps_url = 'https://maps.google.com/?q=Kuala+Lumpur';
 
 -- ---------------------------------------------------------------- local limits
 -- Every local and CI enquiry comes from 127.0.0.1, so the per-IP limit (5 an hour in production) would

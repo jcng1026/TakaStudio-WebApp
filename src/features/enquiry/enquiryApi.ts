@@ -170,20 +170,38 @@ export async function submitEnquiry(
   images.forEach((image, i) => body.append('images', image, `reference-${i + 1}.webp`))
 
   const { data, error } = await client().functions.invoke('enquiry-submit', { body })
-  if (error) {
-    if (error instanceof FunctionsHttpError) {
-      const parsed = failureSchema.safeParse(await error.context.json().catch(() => null))
-      if (parsed.success) {
-        const e = parsed.data.error
-        throw new SubmitError(e.message, e.code, e.fields)
-      }
-    }
-    throw new SubmitError(
+  if (error)
+    throw await submitError(
+      error,
       'We could not send your enquiry. Check your connection and try again.',
-      'NETWORK',
     )
-  }
   return submittedSchema.parse(data.data)
+}
+
+/** The Edge Function's own error (code, message, fields), or a network error with the fallback message. */
+async function submitError(error: unknown, fallback: string): Promise<SubmitError> {
+  if (error instanceof FunctionsHttpError) {
+    const parsed = failureSchema.safeParse(await error.context.json().catch(() => null))
+    if (parsed.success) {
+      const e = parsed.data.error
+      return new SubmitError(e.message, e.code, e.fields)
+    }
+  }
+  return new SubmitError(fallback, 'NETWORK')
+}
+
+/** Sends a receipt for one charge (spec 2.3 payment-proof). The image is WebP, made in the browser. */
+export async function uploadReceipt(token: string, chargeId: string, image: Blob): Promise<void> {
+  const body = new FormData()
+  body.append('token', token)
+  body.append('charge_id', chargeId)
+  body.append('image', image, 'receipt.webp')
+  const { error } = await client().functions.invoke('payment-proof', { body })
+  if (error)
+    throw await submitError(
+      error,
+      'We could not send your receipt. Check your connection and try again.',
+    )
 }
 
 export const enquiryStatusSchema = z.enum([
@@ -220,12 +238,33 @@ const statusSchema = z.object({
   special_request: z.string(),
   reference_image_count: z.number(),
   price: z.object({ lines: z.array(priceLineSchema), total: z.number(), final: z.boolean() }),
+  charges: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(['booking', 'extension']),
+      label: z.string(),
+      amount: z.number(),
+      status: z.enum(['unpaid', 'proof_uploaded', 'paid']),
+    }),
+  ),
+  /** Present while something is unpaid; qr_path is null until the studio has set its QR (EC-04). */
+  payment: z.object({ qr_path: z.string().nullable() }).nullable(),
+  /** Present only while the booking is reserved and until 24 hours after it ends (AC-08). */
+  address: z
+    .object({
+      text: z.string().nullable(),
+      instructions: z.string(),
+      maps_url: z.string().nullable(),
+    })
+    .optional(),
   payment_deadline: z.string().nullable(),
   rejection_reason: z.string().nullable(),
+  cancel_reason: z.string().nullable(),
   notices: z.array(z.object({ kind: z.literal('overlap'), count: z.number() })),
   submitted_at: z.string(),
 })
 export type EnquiryStatus = z.infer<typeof statusSchema>
+export type StatusCharge = EnquiryStatus['charges'][number]
 
 /** The customer's own enquiry, or null for an unknown link. */
 export async function fetchStatus(token: string): Promise<EnquiryStatus | null> {

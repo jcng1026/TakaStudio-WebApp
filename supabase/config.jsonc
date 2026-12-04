@@ -480,6 +480,10 @@
     "enquiry-submit": {
       "verify_jwt": false,
     },
+    // Customers are not signed in; the status link token is the key (checked in submit_payment_proof).
+    "payment-proof": {
+      "verify_jwt": false,
+    },
   },
 
   "analytics": {

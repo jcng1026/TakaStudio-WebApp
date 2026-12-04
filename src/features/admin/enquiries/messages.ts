@@ -1,5 +1,6 @@
 import { formatDay, formatTime } from '../../../lib/dates'
 import type { EnquiryStatusName } from '../../enquiry/enquiryApi'
+import type { AdminEnquiry, EnquiryDetail } from './enquiriesApi'
 import type { StatusLabel } from '../../catalog/themeStatus'
 
 // Instagram message templates (spec 2.3): the studio copies a filled-in message and pastes it into the
@@ -32,6 +33,28 @@ export function fillTemplate(body: string, v: MessageValues): string {
 /** The customer's Instagram DM thread. Handles are already limited to [a-z0-9._] by the database. */
 export function dmUrl(handle: string): string {
   return `https://ig.me/m/${encodeURIComponent(handle)}`
+}
+
+/** The placeholders every message shares; total and deadline are added per template. */
+export function messageValues(e: AdminEnquiry, d: EnquiryDetail, link: string) {
+  return {
+    name: d.name,
+    handle: e.ig_handle,
+    startsAt: e.starts_at,
+    endsAt: e.ends_at,
+    statusLink: link,
+  }
+}
+
+/** Opens the customer's DM and copies the message; returns whether the copy worked. */
+export async function sendViaInstagram(message: string, handle: string): Promise<boolean> {
+  window.open(dmUrl(handle), '_blank', 'noopener')
+  try {
+    await navigator.clipboard.writeText(message)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function statusLink(origin: string, token: string): string {

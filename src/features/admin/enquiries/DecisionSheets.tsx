@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Icon } from '../../../components/Icon'
 import { Sheet } from '../../../components/Sheet'
@@ -10,16 +9,16 @@ import {
   type AdminEnquiry,
   approveEnquiry,
   type EnquiryDetail,
-  fetchTemplates,
   type LineItem,
   rejectEnquiry,
+  useTemplates,
 } from './enquiriesApi'
-import { defaultDeadline, dmUrl, fillTemplate } from './messages'
+import { defaultDeadline, dmUrl, fillTemplate, messageValues, sendViaInstagram } from './messages'
 
 // Approve and reject (spec 2.3, AC-07, AC-08). After the decision the filled-in Instagram message is
 // copied and the customer's DM opens; the buttons stay as a fallback when the browser blocks either.
 
-interface SheetProps {
+export interface SheetProps {
   enquiry: AdminEnquiry
   detail: EnquiryDetail
   link: string
@@ -43,20 +42,6 @@ function parseItems(items: ItemDraft[]): LineItem[] | null {
     reason: i.reason.trim(),
     amount: Number(i.amount.trim().replace('−', '-')),
   }))
-}
-
-function useTemplates() {
-  return useQuery({ queryKey: ['admin', 'message-templates'], queryFn: fetchTemplates })
-}
-
-function messageValues(e: AdminEnquiry, d: EnquiryDetail, link: string) {
-  return {
-    name: d.name,
-    handle: e.ig_handle,
-    startsAt: e.starts_at,
-    endsAt: e.ends_at,
-    statusLink: link,
-  }
 }
 
 /** "Open DM" before a decision: copies the "received" message (spec 2.3) and opens the customer's DM. */
@@ -87,17 +72,6 @@ export function OpenDmLink({
       <Icon name="instagram" size={16} /> Open DM
     </a>
   )
-}
-
-/** Copies the message and opens the DM; returns whether the copy worked. */
-async function sendViaInstagram(message: string, handle: string): Promise<boolean> {
-  window.open(dmUrl(handle), '_blank', 'noopener')
-  try {
-    await navigator.clipboard.writeText(message)
-    return true
-  } catch {
-    return false
-  }
 }
 
 export function ApproveSheet(props: SheetProps) {
@@ -305,7 +279,7 @@ export function RejectSheet({ enquiry: e, detail: d, link, onClose, onDone }: Sh
   )
 }
 
-function MessagePreview({ message, template }: { message: string; template: string }) {
+export function MessagePreview({ message, template }: { message: string; template: string }) {
   return (
     <div className="field">
       <span>Message to send on Instagram</span>
@@ -317,7 +291,7 @@ function MessagePreview({ message, template }: { message: string; template: stri
   )
 }
 
-function SentSheet({
+export function SentSheet({
   title,
   handle,
   message,

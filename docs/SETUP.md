@@ -99,3 +99,47 @@ Until then the header shows only the wordmark.
    confirm the status page shows the total and deadline. `public/_headers` already allows Turnstile
    (`challenges.cloudflare.com`) in the Content Security Policy; if the captcha box stays empty, check
    the browser console for a CSP error.
+
+## 8. Payments (Phase 3)
+
+1. **Deploy the receipt function.** Customers are not signed in; their status link is the key
+   (`verify_jwt = false` in `supabase/config.jsonc`):
+
+   ```sh
+   npx supabase functions deploy payment-proof --no-verify-jwt
+   ```
+
+2. **Database:** run the **Deploy database migrations** workflow (release gate first). This adds
+   charges, receipts, cancellation, extensions, the `reserved` and `cancelled` message templates and
+   the expiry job (pg_cron, every minute). Check the job is scheduled:
+
+   ```sql
+   select jobname, schedule from cron.job;           -- expire-overdue, * * * * *
+   ```
+
+   `/health` shows when the job last ran; the admin Approved tab has **Expire overdue now** if it stops.
+   Approvals made before this migration get their booking charge during the migration.
+
+3. **Studio address** (shown to customers only while their booking is Reserved, until 24 hours after
+   it ends). Until the settings page exists (Phase 5), set it in the SQL Editor:
+
+   ```sql
+   update private.studio_details
+   set address = '<full address>',
+       arrival_instructions = '<lift, unit, parking, bell>',
+       maps_url = 'https://maps.app.goo.gl/<link>';
+   ```
+
+4. **DuitNow QR.** Save the QR as a WebP or PNG, give it a long random name (16+ letters and digits, so
+   it cannot be guessed), then Storage → `media` → create folder `payment` → upload it. Then:
+
+   ```sql
+   update private.studio_details set payment_qr_path = 'payment/<random-name>.webp';
+   ```
+
+   Until both are set, the enquiry list shows a setup warning and the status page asks customers to
+   message the studio (EC-04); approval still works.
+
+5. **Check it:** approve a test enquiry, open its status link on a phone, scan the QR, upload a
+   screenshot, then in `/admin` → **To check** mark it paid. The status page should show Reserved and
+   the address. Cancel the test booking afterwards (it keeps a paid charge; nothing is refunded).
