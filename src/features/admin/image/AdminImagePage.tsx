@@ -17,13 +17,8 @@ import {
 } from '../../calendar/month'
 import { toMinutes } from '../../enquiry/timeSlots'
 import { AdminTopBar } from '../AdminLayout'
-import {
-  drawAvailabilityImage,
-  IMAGE_HEIGHT,
-  IMAGE_WIDTH,
-  loadImageFonts,
-  monthCells,
-} from './availabilityImage'
+import { drawAvailabilityImage, loadImageFonts } from './availabilityCanvas'
+import { IMAGE_HEIGHT, IMAGE_WIDTH, monthCells } from './availabilityImage'
 
 // The availability image page (spec 1.5.5 "Availability image", TC-E2E-07): pick a theme and month, check
 // the preview and download it as a PNG for Instagram.

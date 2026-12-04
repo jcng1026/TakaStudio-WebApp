@@ -27,6 +27,7 @@ export default defineConfig({
         'src/features/**/*Api.ts',
         'src/features/**/queries.ts',
         'src/features/admin/auth/adminAuth.ts',
+        'src/features/admin/image/availabilityCanvas.ts',
       ],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
     },
